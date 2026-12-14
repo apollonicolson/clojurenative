@@ -118,8 +118,8 @@ namespace jank::analyze
   void local_frame::register_captures(local_frame_ptr const frame,
                                       named_recursion_find_result const &result)
   {
-    local_binding b{ make_box<obj::symbol>(result.fn_frame->fn_ctx->name),
-                     result.fn_frame->fn_ctx->name,
+    local_binding b{ make_box<obj::symbol>(result.fn_frame->fn_ctx->get_name()),
+                     result.fn_frame->fn_ctx->get_name(),
                      none,
                      frame };
     if(result.fn_frame->fn_ctx->fn)
@@ -137,7 +137,7 @@ namespace jank::analyze
     auto const sym_str(sym->to_string());
     for(local_frame_ptr it{ this }; it != nullptr;)
     {
-      if(it->type == frame_type::fn && it->fn_ctx->name == sym_str)
+      if(it->type == frame_type::fn && it->fn_ctx->get_name() == sym_str)
       {
         return local_frame::named_recursion_find_result{ it, jtl::move(crossed_fns) };
       }

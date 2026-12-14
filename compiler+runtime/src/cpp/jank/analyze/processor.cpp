@@ -1884,6 +1884,7 @@ namespace jank::analyze
 
     auto fn_ctx(jtl::make_ref<expr::function_context>());
     fn_ctx->name = name;
+    fn_ctx->unique_name = name;
     fn_ctx->is_variadic = is_variadic;
     fn_ctx->param_count = param_symbols.size();
     frame->fn_ctx = fn_ctx;
@@ -2072,8 +2073,6 @@ namespace jank::analyze
                                            current_frame,
                                            true,
                                            full_list,
-                                           name,
-                                           unique_name,
                                            native_vector<expr::function_arity>{},
                                            meta));
 
@@ -2081,9 +2080,6 @@ namespace jank::analyze
     for(auto base(arities.begin()); base != arities.end(); ++base)
     {
       base->fn_ctx->fn = ret;
-      /* TODO: remove these, since we have a ptr to the fn now. */
-      base->fn_ctx->name = name;
-      base->fn_ctx->unique_name = unique_name;
       if(base + 1 == arities.end())
       {
         break;
@@ -4892,9 +4888,12 @@ namespace jank::analyze
     }
 
     auto const name{ __rt_ctx->unique_namespaced_string("cpp_fn") };
+    auto const ret{
+      jtl::make_ref<expr::cpp_function>(position, current_frame, needs_box, l, name, name)
+    };
+
     auto cpp_fn_ctx(jtl::make_ref<expr::function_context>());
-    cpp_fn_ctx->name = name;
-    cpp_fn_ctx->unique_name = name;
+    cpp_fn_ctx->cpp_fn = ret;
     cpp_fn_ctx->param_count = param_symbols.size();
     cpp_fn_ctx->is_cpp_fn = true;
     frame->fn_ctx = cpp_fn_ctx;
@@ -4957,18 +4956,13 @@ namespace jank::analyze
     auto const fn_type{ cppinterop::get_pointer_type(
       cppinterop::get_function_type(return_type, param_types)) };
 
-    return jtl::make_ref<expr::cpp_function>(position,
-                                             current_frame,
-                                             needs_box,
-                                             l,
-                                             name,
-                                             name,
-                                             expr::function_arity{ return_type,
-                                                                   std::move(param_symbols),
-                                                                   body_do,
-                                                                   std::move(frame),
-                                                                   std::move(cpp_fn_ctx) },
-                                             fn_type);
+    ret->arities.emplace_back(return_type,
+                              std::move(param_symbols),
+                              body_do,
+                              std::move(frame),
+                              std::move(cpp_fn_ctx));
+    ret->type = fn_type;
+    return ret;
   }
 
   processor::expression_result

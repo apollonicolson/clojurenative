@@ -18,7 +18,11 @@ namespace jank::analyze::expr
   {
     static constexpr bool pointer_free{ false };
 
+    jtl::immutable_string get_name() const;
+    jtl::immutable_string get_unique_name() const;
+
     jtl::ptr<function> fn;
+    jtl::ptr<struct cpp_function> cpp_fn;
     jtl::immutable_string name;
     jtl::immutable_string unique_name;
     usize param_count{};
@@ -68,8 +72,6 @@ namespace jank::analyze::expr
              local_frame_ptr frame,
              bool needs_box,
              runtime::object_ref form,
-             jtl::immutable_string const &name,
-             jtl::immutable_string const &unique_name,
              native_vector<function_arity> &&arities,
              runtime::obj::persistent_hash_map_ref const meta);
 
@@ -81,8 +83,6 @@ namespace jank::analyze::expr
     runtime::object_ref to_runtime_data() const override;
     void walk(std::function<void(jtl::ref<expression>)> const &f) override;
 
-    jtl::immutable_string name;
-    jtl::immutable_string unique_name;
     native_vector<function_arity> arities;
     runtime::obj::persistent_hash_map_ref meta{};
     /* TODO: This should just be a function, rather than copying state from the arity

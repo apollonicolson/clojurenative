@@ -16,8 +16,14 @@ namespace jank::analyze::expr
                  bool needs_box,
                  runtime::object_ref form,
                  jtl::immutable_string const &name,
+                 jtl::immutable_string const &unique_name);
+    cpp_function(expression_position position,
+                 local_frame_ptr frame,
+                 bool needs_box,
+                 runtime::object_ref form,
+                 jtl::immutable_string const &name,
                  jtl::immutable_string const &unique_name,
-                 function_arity const &arity,
+                 native_vector<function_arity> &&arities,
                  jtl::ptr<void> const type);
 
     /* Aggregates all `frame->captures` from each arity so that we can know the overall
@@ -31,7 +37,7 @@ namespace jank::analyze::expr
 
     jtl::immutable_string name;
     jtl::immutable_string unique_name;
-    function_arity arity;
+    native_vector<function_arity> arities;
     jtl::ptr<void> type;
   };
 }

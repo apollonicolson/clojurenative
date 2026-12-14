@@ -1,10 +1,21 @@
 #include <jank/analyze/expr/function.hpp>
+#include <jank/analyze/expr/cpp_function.hpp>
 #include <jank/detail/to_runtime_data.hpp>
 #include <jank/analyze/local_frame.hpp>
 
 namespace jank::analyze::expr
 {
   using namespace jank::runtime;
+
+  jtl::immutable_string function_context::get_name() const
+  {
+    return name;
+  }
+
+  jtl::immutable_string function_context::get_unique_name() const
+  {
+    return unique_name;
+  }
 
   function::function()
     : expression{ expr_kind }
@@ -15,13 +26,9 @@ namespace jank::analyze::expr
                      local_frame_ptr const frame,
                      bool const needs_box,
                      object_ref const form,
-                     jtl::immutable_string const &name,
-                     jtl::immutable_string const &unique_name,
                      native_vector<function_arity> &&arities,
                      runtime::obj::persistent_hash_map_ref const meta)
     : expression{ expr_kind, position, frame, needs_box, form }
-    , name{ name }
-    , unique_name{ unique_name }
     , arities{ std::move(arities) }
     , meta{ meta }
   {
@@ -71,14 +78,8 @@ namespace jank::analyze::expr
       arity_maps = arity_maps->conj(e.to_runtime_data());
     }
 
-    return merge(
-      expression::to_runtime_data(),
-      obj::persistent_array_map::create_unique(make_box("name"),
-                                               jank::detail::to_runtime_data(name),
-                                               make_box("unique_name"),
-                                               jank::detail::to_runtime_data(unique_name),
-                                               make_box("arities"),
-                                               arity_maps));
+    return merge(expression::to_runtime_data(),
+                 obj::persistent_array_map::create_unique(make_box("arities"), arity_maps));
   }
 
   void function::walk(std::function<void(jtl::ref<expression>)> const &f)

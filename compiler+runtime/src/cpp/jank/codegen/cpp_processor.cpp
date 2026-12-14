@@ -92,7 +92,7 @@ namespace jank::codegen
                         "{}->arity_{} = &{}_{};",
                         ret_tmp,
                         param_count,
-                        munge(module->root_fn_expr->unique_name),
+                        munge(arity.fn_ctx->unique_name),
                         param_count);
       }
 
@@ -820,7 +820,7 @@ namespace jank::codegen
   jtl::option<identifier> gen(ir::inst::capture_ref const inst, builder &b)
   {
     b.next_instruction();
-    auto const &closure_ctx{ munge(b.function->arity->fn_ctx->unique_name + "_ctx") };
+    auto const &closure_ctx{ munge(b.function->arity->fn_ctx->get_unique_name() + "_ctx") };
     util::format_to(b.body_buffer,
                     "auto &&{}({}->{});\n",
                     inst->name,
@@ -835,7 +835,7 @@ namespace jank::codegen
     util::format_to(b.body_buffer,
                     "auto &&{}({});\n",
                     inst->name,
-                    munge(b.function->arity->fn_ctx->name));
+                    munge(b.function->arity->fn_ctx->get_name()));
     return inst->name;
   }
 
@@ -1962,14 +1962,14 @@ namespace jank::codegen
   void gen(ir::function const &fn, builder &b)
   {
     auto const &all_captures{ fn.arity->frame->captures };
-    auto const &munged_fn_name{ munge(fn.arity->fn_ctx->name) };
-    auto const &munged_linkage_name{ munge(fn.arity->fn_ctx->unique_name) };
-    auto const &closure_ctx{ munge(fn.arity->fn_ctx->unique_name + "_ctx") };
+    auto const &munged_fn_name{ munge(fn.arity->fn_ctx->get_name()) };
+    auto const &munged_linkage_name{ munge(fn.arity->fn_ctx->get_unique_name()) };
+    auto const &closure_ctx{ munge(fn.arity->fn_ctx->get_unique_name() + "_ctx") };
 
     bool param_shadows_fn{};
     for(auto const &param : fn.arity->params)
     {
-      param_shadows_fn |= param.name->name == fn.arity->fn_ctx->name;
+      param_shadows_fn |= param.name->name == fn.arity->fn_ctx->get_name();
     }
 
     if(fn.arity->fn_ctx->is_cpp_fn)
