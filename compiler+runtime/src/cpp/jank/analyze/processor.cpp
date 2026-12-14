@@ -1755,6 +1755,7 @@ namespace jank::analyze
   jtl::result<expr::function_arity, error_ref>
   processor::analyze_fn_arity(runtime::obj::persistent_list_ref const list,
                               jtl::immutable_string const &name,
+                              jtl::immutable_string const &unique_name,
                               local_frame_ptr const current_frame)
   {
     auto const first_form(list->data.first());
@@ -1884,7 +1885,7 @@ namespace jank::analyze
 
     auto fn_ctx(jtl::make_ref<expr::function_context>());
     fn_ctx->name = name;
-    fn_ctx->unique_name = name;
+    fn_ctx->unique_name = unique_name;
     fn_ctx->is_variadic = is_variadic;
     fn_ctx->param_count = param_symbols.size();
     frame->fn_ctx = fn_ctx;
@@ -1992,6 +1993,7 @@ namespace jank::analyze
     {
       auto const result(analyze_fn_arity(make_box<runtime::obj::persistent_list>(list->data.rest()),
                                          name,
+                                         unique_name,
                                          current_frame));
       if(result.is_err())
       {
@@ -2009,7 +2011,7 @@ namespace jank::analyze
         {
           auto const arity_list(runtime::obj::persistent_list::create(arity_list_obj));
 
-          auto result(analyze_fn_arity(arity_list, name, current_frame));
+          auto result(analyze_fn_arity(arity_list, name, unique_name, current_frame));
           if(result.is_err())
           {
             return result.expect_err()->add_fallback_usage(

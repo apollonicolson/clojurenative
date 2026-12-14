@@ -99,6 +99,7 @@ namespace jank::analyze
     jtl::result<expr::function_arity, error_ref>
     analyze_fn_arity(runtime::obj::persistent_list_ref const,
                      jtl::immutable_string const &name,
+                     jtl::immutable_string const &unique_name,
                      local_frame_ptr);
     expression_result analyze_let(runtime::obj::persistent_list_ref const,
                                   local_frame_ptr,
