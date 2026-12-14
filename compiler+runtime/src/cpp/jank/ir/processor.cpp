@@ -453,7 +453,7 @@ namespace jank::ir
   {
     if(expr->fn_ctx != b.current_function()->arity->fn_ctx)
     {
-      auto name{ b.locals[expr->fn_ctx->get_name()] };
+      auto name{ b.locals[expr->fn_ctx->name] };
       if(expr->position == analyze::expression_position::tail)
       {
         return b.ret(name, expression_type(expr));
@@ -500,11 +500,11 @@ namespace jank::ir
     identifier fn;
     if(expr->recursion_ref.fn_ctx != b.current_function()->arity->fn_ctx)
     {
-      fn = runtime::munge(b.locals[runtime::munge(expr->recursion_ref.fn_ctx->get_name())]);
+      fn = runtime::munge(b.locals[runtime::munge(expr->recursion_ref.fn_ctx->name)]);
     }
     else
     {
-      fn = runtime::munge(expr->recursion_ref.fn_ctx->get_name());
+      fn = runtime::munge(expr->recursion_ref.fn_ctx->name);
     }
 
     return b.named_recursion(expr->position,

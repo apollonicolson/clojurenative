@@ -18,9 +18,6 @@ namespace jank::analyze::expr
   {
     static constexpr bool pointer_free{ false };
 
-    jtl::immutable_string get_name() const;
-    jtl::immutable_string get_unique_name() const;
-
     jtl::ptr<function> fn;
     jtl::ptr<struct cpp_function> cpp_fn;
     jtl::immutable_string name;

@@ -7,16 +7,6 @@ namespace jank::analyze::expr
 {
   using namespace jank::runtime;
 
-  jtl::immutable_string function_context::get_name() const
-  {
-    return name;
-  }
-
-  jtl::immutable_string function_context::get_unique_name() const
-  {
-    return unique_name;
-  }
-
   function::function()
     : expression{ expr_kind }
   {
