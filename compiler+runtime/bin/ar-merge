@@ -11,20 +11,24 @@ cache_dir="@CMAKE_CURRENT_BINARY_DIR@/ar-cache"
 # $1 = subdir
 function find_objects
 {
-  find "${cache_dir}/${1}" -type f -exec cat {} +
+  if [ -d "${cache_dir}/${1}" ]; then
+    find "${cache_dir}/${1}" -type f -exec cat {} +
+  fi
 }
 
 # $1 = static archive name
 function subdir
 {
-  case "${1}" in
-    libjank-dynamic.a|libjank-compiler.a)
+  local archive_name
+  archive_name="$(basename "${1}")"
+  case "${archive_name}" in
+    libjank-dynamic.a|libjank-compiler.a|libcljn-dynamic.a|libcljn-compiler.a)
       echo "dynamic"
       ;;
-    libjank-phase-2.a)
+    libjank-phase-2.a|libcljn-phase-2.a)
       echo "phase-2"
       ;;
-    libjank-static.a)
+    libjank-static.a|libcljn-static.a)
       echo "static"
       ;;
     *)

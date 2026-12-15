@@ -1,4 +1,4 @@
-# By default, we don't have any dynamic lib deps which are installed alongside jank.
+# By default, we don't have any dynamic lib deps which are installed alongside cljn.
 set(CMAKE_SKIP_INSTALL_RPATH ON)
 install(TARGETS jank_exe_phase_2 DESTINATION bin)
 install(
@@ -6,7 +6,7 @@ install(
   ${CMAKE_BINARY_DIR}/libjank-static-runtime.a
   ${CMAKE_BINARY_DIR}/libjank-dynamic-runtime.a
   DESTINATION
-  lib/jank/${PROJECT_VERSION}/lib
+  lib/cljn/${PROJECT_VERSION}/lib
 )
 
 function(install_symlink target link_name dir)
@@ -35,7 +35,7 @@ function(jank_glob_install_without_prefix)
   foreach(header ${jank_glob_result})
     string(SUBSTRING ${header} ${prefix_length} -1 header_without_prefix)
     cmake_path(GET header_without_prefix PARENT_PATH relative_dir)
-    install(FILES ${header} DESTINATION "lib/jank/${PROJECT_VERSION}/${jank_glob_OUTPUT_PREFIX}${relative_dir}")
+    install(FILES ${header} DESTINATION "lib/cljn/${PROJECT_VERSION}/${jank_glob_OUTPUT_PREFIX}${relative_dir}")
   endforeach(header)
 endfunction()
 
@@ -114,15 +114,15 @@ install(FILES ${CMAKE_SOURCE_DIR}/../.clang-format DESTINATION share)
 # This can be used to improve debugging in GDB.
 install(DIRECTORY ${CMAKE_SOURCE_DIR}/../gdb DESTINATION share)
 
-# If we've built jank with a local Clang/LLVM, we can't reasonably expect the target system
+# If we've built cljn with a local Clang/LLVM, we can't reasonably expect the target system
 # to have our custom Clang. In this case, the default behavior is to install Clang alongside
-# jank, within jank's resource dir. We copy Clang as well as Clang's resource dir and jank
+# cljn, within cljn's resource dir. We copy Clang as well as Clang's resource dir and cljn
 # has custom logic to find Clang in that installed location.
 #
-# This makes the jank install significantly larger, but it's really our only sane distribution
+# This makes the cljn install significantly larger, but it's really our only sane distribution
 # approach for local Clang builds. If desired, this can be disabled via jank_install_local_clang.
-# For example, if you're installing jank on the current machine, rather than some other machine,
-# you could just install jank and its configured Clang will be the Clang used to build jank.
+# For example, if you're installing cljn on the current machine, rather than some other machine,
+# you could just install cljn and its configured Clang will be the Clang used to build cljn.
 if(jank_local_clang AND jank_install_local_clang)
   # When the compiler is installed, it needs to be relinked to its shared objects.
   # We know where they'll be, relative to the compiler, though.
@@ -131,9 +131,9 @@ if(jank_local_clang AND jank_install_local_clang)
   # macOS doesn't use $ORIGIN in the same way as Linux. CMake doesn't provide a way to generalize.
   # Details are here: https://gitlab.kitware.com/cmake/community/-/wikis/doc/cmake/RPATH-handling
   if(APPLE)
-    set_target_properties(jank_exe_phase_2 PROPERTIES INSTALL_RPATH "@executable_path/../lib/jank/${PROJECT_VERSION}/lib")
+    set_target_properties(jank_exe_phase_2 PROPERTIES INSTALL_RPATH "@executable_path/../lib/cljn/${PROJECT_VERSION}/lib")
   else()
-    set_target_properties(jank_exe_phase_2 PROPERTIES INSTALL_RPATH "\$ORIGIN/../lib/jank/${PROJECT_VERSION}/lib")
+    set_target_properties(jank_exe_phase_2 PROPERTIES INSTALL_RPATH "\$ORIGIN/../lib/cljn/${PROJECT_VERSION}/lib")
   endif()
 
   install(
@@ -141,7 +141,7 @@ if(jank_local_clang AND jank_install_local_clang)
     ${llvm_dir}/bin/clang
     ${llvm_dir}/bin/clang++
     ${llvm_dir}/bin/clang-${LLVM_VERSION_MAJOR}
-    DESTINATION lib/jank/${PROJECT_VERSION}/bin
+    DESTINATION lib/cljn/${PROJECT_VERSION}/bin
   )
 
   # Ensure that symlinks to linked shared libs get brought in and completely
@@ -165,7 +165,7 @@ if(jank_local_clang AND jank_install_local_clang)
       ${llvm_dir}/lib/libc++.dylib
       ${llvm_dir}/lib/libc++abi.dylib
       ${llvm_dir}/lib/libunwind.dylib
-      DESTINATION lib/jank/${PROJECT_VERSION}/lib
+      DESTINATION lib/cljn/${PROJECT_VERSION}/lib
     )
   else()
     file(
@@ -176,7 +176,7 @@ if(jank_local_clang AND jank_install_local_clang)
     install(
       FILES
       ${jank_llvm_install_libs}
-      DESTINATION lib/jank/${PROJECT_VERSION}/lib
+      DESTINATION lib/cljn/${PROJECT_VERSION}/lib
     )
   endif()
 
@@ -191,7 +191,7 @@ if(jank_local_clang AND jank_install_local_clang)
   )
 endif()
 
-# This is included for distro packagers and anyone else packaging jank who wants to use it.
+# This is included for distro packagers and anyone else packaging cljn who wants to use it.
 if(PROJECT_IS_TOP_LEVEL)
   include(CPack)
 endif()

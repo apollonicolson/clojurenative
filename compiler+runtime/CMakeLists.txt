@@ -19,7 +19,7 @@ set(CMAKE_MODULE_PATH
 set(CMAKE_INTERPROCEDURAL_OPTIMIZATION FALSE)
 
 project(
-    jank
+    cljn
     VERSION 0.1
     DESCRIPTION "The native Clojure dialect on LLVM."
     HOMEPAGE_URL "https://jank-lang.org/"
@@ -37,19 +37,19 @@ cmake_policy(SET CMP0077 NEW)
 
 # All options are available here.
 option(jank_local_clang "Whether or not to use a local Clang/LLVM source build" OFF)
-option(jank_install_local_clang "Whether or not to install the local Clang/LLVM alongside jank" ON)
+option(jank_install_local_clang "Whether or not to install the local Clang/LLVM alongside cljn" ON)
 option(jank_coverage "Enable code coverage measurement" OFF)
 option(jank_analyze "Enable static analysis" OFF)
-option(jank_test "Enable jank's test suite" OFF)
+option(jank_test "Enable cljn's test suite" OFF)
 option(jank_unity_build "Optimize translation unit compilation for the number of cores" OFF)
 option(jank_debug_gc "Enable GC debug assertions" OFF)
 option(jank_profile_gc "Enable GC profiling (via massif or heaptrack)" OFF)
-option(jank_force_phase_2 "Force the linking of core libs into the jank binary" OFF)
+option(jank_force_phase_2 "Force the linking of core libs into the cljn binary" OFF)
 set(jank_sanitize "none" CACHE STRING "The type of Clang sanitization to use (or none)")
 set(jank_resource_dir
-  "../lib/jank/${CMAKE_PROJECT_VERSION}"
+  "../lib/cljn/${CMAKE_PROJECT_VERSION}"
   CACHE STRING
-  "Where jank's runtime files are installed. Relative paths are based on the runtime jank binary path")
+  "Where cljn's runtime files are installed. Relative paths are based on the runtime cljn binary path")
 
 find_package(Git REQUIRED)
 execute_process(
@@ -59,7 +59,7 @@ execute_process(
   ERROR_QUIET OUTPUT_STRIP_TRAILING_WHITESPACE
 )
 
-set(jank_version "jank-${CMAKE_PROJECT_VERSION}-alpha")
+set(jank_version "cljn-${CMAKE_PROJECT_VERSION}-alpha")
 set(jank_core_lib_optimization "-O0")
 
 set(jank_cxx_standard cxx_std_20)
@@ -147,12 +147,12 @@ elseif(CMAKE_BUILD_TYPE STREQUAL "RelWithDebInfo")
   set(jank_core_lib_optimization "-O3")
 endif()
 
-# Enabling phase 2 builds means that we will compile all of our core jank
-# libraries to .cpp files and then compile those into our final jank binary.
+# Enabling phase 2 builds means that we will compile all of our core cljn
+# libraries to .cpp files and then compile those into our final cljn binary.
 # We do this for release builds, for performance, or whenever it's forced
 # on during configuration.
 #
-# Normally, non-release builds, we compile the core jank libraries to object
+# Normally, non-release builds, we compile the core cljn libraries to object
 # files and then JIT load them on startup. This provides faster iteration, but
 # at the cost of a slower startup time.
 if(NOT CMAKE_BUILD_TYPE STREQUAL "Debug" OR jank_force_phase_2)
@@ -250,9 +250,9 @@ if(
 )
   message(
     FATAL_ERROR
-    "Found Clang ${CLANG_PACKAGE_VERSION} to embed in jank, "
+    "Found Clang ${CLANG_PACKAGE_VERSION} to embed in cljn, "
     "but trying to use ${CMAKE_CXX_COMPILER_ID} ${CMAKE_CXX_COMPILER_VERSION} to compile it. "
-    "Please ensure you're using the same Clang to compile jank as you are embedding in jank. "
+    "Please ensure you're using the same Clang to compile cljn as you are embedding in cljn. "
     "Follow the build.md documentation."
   )
 endif()
@@ -276,11 +276,11 @@ list(APPEND jank_common_compiler_flags ${LLVM_DEFINITIONS_LIST})
 
 # ---- Clang JIT environment ----
 # We need to know some info about Clang, at runtime, which the JIT itself
-# has a hard time finding. Since we're expecting jank to go hand in hand with
-# the Clang which was used to build it, we bake this info into jank.
+# has a hard time finding. Since we're expecting cljn to go hand in hand with
+# the Clang which was used to build it, we bake this info into cljn.
 #
 # This should greatly simplify distribution, since package maintainers
-# can configure jank correctly during the build phase and then it'll just
+# can configure cljn correctly during the build phase and then it'll just
 # continue to work with that setup once it's installed.
 execute_process(
   COMMAND bash -c "${CMAKE_CXX_COMPILER} -xc++ -E -v /dev/null 2>&1 | sed -n -e '/^.include/,\${' -e '/^ \\/.*/p' -e '}' | sed 's/^[[:space:]]\\{1,\\}/-isystem/' | sed 's/ (framework directory)//'"
@@ -351,7 +351,7 @@ set(
 
 # ---- libnanobench.a ----
 # nanobench uses a single header for both .hpp and .cpp inclusion, based on
-# whether a define has been set. This doesn't work with jank's pre-compiled
+# whether a define has been set. This doesn't work with cljn's pre-compiled
 # headers, so I've manually split the two up and included them here.
 set(
   nanobench_sources
@@ -385,19 +385,19 @@ target_include_directories(
     PUBLIC
     "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/third-party/zip/src>"
 )
-set_property(TARGET jankzip_lib PROPERTY OUTPUT_NAME jankzip)
+set_property(TARGET jankzip_lib PROPERTY OUTPUT_NAME cljnzip)
 target_compile_options(jankzip_lib PUBLIC -w)
 set_target_properties(jankzip_lib PROPERTIES ENABLE_EXPORTS 1)
 # ---- libjankzip.a ----
 
-# The sources for jank are used for both the compiler and its tests, so
+# The sources for cljn are used for both the compiler and its tests, so
 # they're just pulled into a static library. It's important that this
 # remains a static lib, since these symbols need to be accessible in the
 # compiler's runtime by the JIT compiler.
 #
-# jank has two final "standalone" libraries, where "standalone" means that
+# cljn has two final "standalone" libraries, where "standalone" means that
 # all non-system, non-LLVM dependencies are combined into the static lib.
-# We do this so that people linking to jank don't also need to pull in all
+# We do this so that people linking to cljn don't also need to pull in all
 # of our third party libraries like folly, zip, bdwgc, cpptrace, and so on.
 #
 # 1. libjank-static-runtime.a
@@ -448,15 +448,15 @@ set(jank_standalone_dynamic_lib_deps
   clangCppInterOp
 )
 
-# jank compiles in two phases. The first phase builds the compiler+runtime into a binary
-# called jank-phase-1. We then we this compiler to build the core libs (like clojure.core)
+# cljn compiles in two phases. The first phase builds the compiler+runtime into a binary
+# called cljn-phase-1. We then we this compiler to build the core libs (like clojure.core)
 # into cpp files. We then compile those and link them into a new binary which is just
-# called jank. This bakes in the core libraries so they're very fast to load, but of
-# course it means that updating a core library means updating the whole jank binary.
+# called cljn. This bakes in the core libraries so they're very fast to load, but of
+# course it means that updating a core library means updating the whole cljn binary.
 #
 # For debug builds, we don't bother building the second phase and we just create a symlink
-# called jank which points at jank-phase-1. This makes iteration a little faster, at the
-# cost of jank's startup being a little slower, since it's loading the core libs via their
+# called cljn which points at cljn-phase-1. This makes iteration a little faster, at the
+# cost of cljn's startup being a little slower, since it's loading the core libs via their
 # object files, rather than having them baked in.
 add_custom_command(
   DEPENDS ${jank_standalone_dynamic_lib_deps}
@@ -637,7 +637,7 @@ add_library(
 )
 set_target_properties(jank_common_lib PROPERTIES UNITY_BUILD ${jank_unity_build})
 
-set_property(TARGET jank_common_lib PROPERTY OUTPUT_NAME jank)
+set_property(TARGET jank_common_lib PROPERTY OUTPUT_NAME cljn)
 
 target_compile_features(jank_common_lib PUBLIC ${jank_cxx_standard})
 target_compile_options(jank_common_lib PUBLIC ${jank_common_compiler_flags} ${jank_aot_compiler_flags})
@@ -681,7 +681,7 @@ if(NOT WIN32)
   target_link_libraries(jank_common_lib PUBLIC libzstd_static)
 endif()
 
-# Build a string of all include flags for jank. This will be used for building the PCH at build
+# Build a string of all include flags for cljn. This will be used for building the PCH at build
 # time as well as building the PCH on first run, after installation.
 get_target_property(jank_lib_includes_prop jank_common_lib INCLUDE_DIRECTORIES)
 set(jank_lib_includes "")
@@ -753,7 +753,7 @@ add_library(
 )
 set_target_properties(jank_dynamic_lib PROPERTIES UNITY_BUILD ${jank_unity_build})
 target_precompile_headers(jank_dynamic_lib REUSE_FROM jank_common_lib)
-set_property(TARGET jank_dynamic_lib PROPERTY OUTPUT_NAME jank-dynamic)
+set_property(TARGET jank_dynamic_lib PROPERTY OUTPUT_NAME cljn-dynamic)
 target_compile_features(jank_dynamic_lib PUBLIC ${jank_cxx_standard})
 target_compile_options(jank_dynamic_lib PUBLIC "$<TARGET_PROPERTY:jank_common_lib,COMPILE_OPTIONS>")
 target_include_directories(jank_dynamic_lib SYSTEM PRIVATE "$<TARGET_PROPERTY:jank_common_lib,INCLUDE_DIRECTORIES>")
@@ -767,7 +767,7 @@ add_library(
   src/cpp/jank/c_api_dynamic_phase_2.cpp
 )
 set_target_properties(jank_lib_phase_2 PROPERTIES UNITY_BUILD ${jank_unity_build})
-set_property(TARGET jank_lib_phase_2 PROPERTY OUTPUT_NAME jank-phase-2)
+set_property(TARGET jank_lib_phase_2 PROPERTY OUTPUT_NAME cljn-phase-2)
 target_compile_features(jank_lib_phase_2 PUBLIC ${jank_cxx_standard})
 target_compile_options(jank_lib_phase_2 PUBLIC "$<TARGET_PROPERTY:jank_common_lib,COMPILE_OPTIONS>")
 target_include_directories(jank_lib_phase_2 SYSTEM PRIVATE "$<TARGET_PROPERTY:jank_common_lib,INCLUDE_DIRECTORIES>")
@@ -791,7 +791,7 @@ add_library(
 )
 set_target_properties(jank_static_lib PROPERTIES UNITY_BUILD ${jank_unity_build})
 target_precompile_headers(jank_static_lib REUSE_FROM jank_common_lib)
-set_property(TARGET jank_static_lib PROPERTY OUTPUT_NAME jank-static)
+set_property(TARGET jank_static_lib PROPERTY OUTPUT_NAME cljn-static)
 target_compile_features(jank_static_lib PUBLIC ${jank_cxx_standard})
 target_compile_options(jank_static_lib PUBLIC "$<TARGET_PROPERTY:jank_common_lib,COMPILE_OPTIONS>")
 target_include_directories(jank_static_lib SYSTEM PRIVATE "$<TARGET_PROPERTY:jank_common_lib,INCLUDE_DIRECTORIES>")
@@ -872,7 +872,7 @@ add_library(
 )
 set_target_properties(jank_compiler_lib PROPERTIES UNITY_BUILD ${jank_unity_build})
 target_precompile_headers(jank_compiler_lib REUSE_FROM jank_common_lib)
-set_property(TARGET jank_compiler_lib PROPERTY OUTPUT_NAME jank-compiler)
+set_property(TARGET jank_compiler_lib PROPERTY OUTPUT_NAME cljn-compiler)
 target_compile_features(jank_compiler_lib PUBLIC ${jank_cxx_standard})
 target_compile_options(jank_compiler_lib PUBLIC "$<TARGET_PROPERTY:jank_common_lib,COMPILE_OPTIONS>")
 target_include_directories(jank_compiler_lib SYSTEM PRIVATE "$<TARGET_PROPERTY:jank_common_lib,INCLUDE_DIRECTORIES>")
@@ -884,14 +884,14 @@ target_link_options(jank_compiler_lib PRIVATE ${jank_linker_flags})
 set_target_properties(jank_compiler_lib PROPERTIES ENABLE_EXPORTS 1)
 # ---- libjank-compiler.a ----
 
-# ---- jank phase 1 executable ----
+# ---- cljn phase 1 executable ----
 add_executable(
   jank_exe_phase_1
   src/cpp/main.cpp
   src/cpp/jank/terminal_repl_client.cpp
 )
 add_executable(jank::exe ALIAS jank_exe_phase_1)
-set_property(TARGET jank_exe_phase_1 PROPERTY OUTPUT_NAME jank-phase-1)
+set_property(TARGET jank_exe_phase_1 PROPERTY OUTPUT_NAME cljn-phase-1)
 jank_hook_llvm(jank_exe_phase_1)
 
 add_dependencies(jank_exe_phase_1 jank_standalone_dynamic_lib_phase_1)
@@ -925,9 +925,9 @@ if(WIN32)
     zstd
   )
 endif()
-# ---- jank phase 1 executable ----
+# ---- cljn phase 1 executable ----
 
-# ---- jank phase 2 executable ----
+# ---- cljn phase 2 executable ----
 if(jank_enable_phase_2)
   add_executable(
     jank_exe_phase_2
@@ -936,7 +936,7 @@ if(jank_enable_phase_2)
     ${jank_nrepl_server_outputs}
   )
   add_executable(jank::exe ALIAS jank_exe_phase_2)
-  set_property(TARGET jank_exe_phase_2 PROPERTY OUTPUT_NAME jank)
+  set_property(TARGET jank_exe_phase_2 PROPERTY OUTPUT_NAME cljn)
   jank_hook_llvm(jank_exe_phase_2)
 
   # Our generated code is not as precisely written as hand-written C++, so we ignore various
@@ -962,18 +962,18 @@ if(jank_enable_phase_2)
   add_dependencies(jank_exe_phase_2 jank_core_libraries)
 else()
   add_custom_command(
-    DEPENDS ${CMAKE_BINARY_DIR}/jank-phase-1${CMAKE_EXECUTABLE_SUFFIX} ${jank_clojure_core_output} ${jank_nrepl_server_outputs} ${jank_incremental_pch_flag}
+    DEPENDS ${CMAKE_BINARY_DIR}/cljn-phase-1${CMAKE_EXECUTABLE_SUFFIX} ${jank_clojure_core_output} ${jank_nrepl_server_outputs} ${jank_incremental_pch_flag}
     WORKING_DIRECTORY ${CMAKE_BINARY_DIR}
-    OUTPUT ${CMAKE_BINARY_DIR}/jank
-    COMMAND ${CMAKE_COMMAND} -E create_symlink jank-phase-1${CMAKE_EXECUTABLE_SUFFIX} jank${CMAKE_EXECUTABLE_SUFFIX}
+    OUTPUT ${CMAKE_BINARY_DIR}/cljn
+    COMMAND ${CMAKE_COMMAND} -E create_symlink cljn-phase-1${CMAKE_EXECUTABLE_SUFFIX} cljn${CMAKE_EXECUTABLE_SUFFIX}
   )
   add_custom_target(
     jank_exe_phase_2
     ALL
-    DEPENDS ${CMAKE_BINARY_DIR}/jank
+    DEPENDS ${CMAKE_BINARY_DIR}/cljn
   )
 endif()
-# ---- jank phase 2 executable ----
+# ---- cljn phase 2 executable ----
 
 # ---- Tests ----
 if(jank_test)
@@ -1016,7 +1016,7 @@ if(jank_test)
     target_link_libraries(jank_test_exe PUBLIC jank_lib_phase_2)
   endif()
 
-  set_property(TARGET jank_test_exe PROPERTY OUTPUT_NAME jank-test)
+  set_property(TARGET jank_test_exe PROPERTY OUTPUT_NAME cljn-test)
 
   target_compile_features(jank_test_exe PRIVATE ${jank_cxx_standard})
   # TODO: Check if this is still needed.
@@ -1057,8 +1057,8 @@ endif()
 # ---- Tests ----
 
 # ---- Incremental PCH ----
-# Once we boot up jank, the first thing we do is load a PCH so that the JIT environment
-# can know all of the types and functions within the jank runtime. This PCH is our
+# Once we boot up cljn, the first thing we do is load a PCH so that the JIT environment
+# can know all of the types and functions within the cljn runtime. This PCH is our
 # "incremental" PCH, named that way since it uses Clang's -fincremental-extensions flag.
 
 # Build a string of all of our AOT compilation flags so we can share them with our incremental PCH.
@@ -1081,7 +1081,7 @@ endif()
 separate_arguments(jank_incremental_pch_cxx_flags UNIX_COMMAND ${CMAKE_CXX_FLAGS})
 list(REMOVE_ITEM jank_incremental_pch_cxx_flags -fPIC)
 add_custom_command(
-  DEPENDS ${CMAKE_BINARY_DIR}/jank-phase-1${CMAKE_EXECUTABLE_SUFFIX}
+  DEPENDS ${CMAKE_BINARY_DIR}/cljn-phase-1${CMAKE_EXECUTABLE_SUFFIX}
   OUTPUT ${jank_incremental_pch_flag}
   COMMAND_EXPAND_LISTS
   VERBATIM
@@ -1113,16 +1113,16 @@ add_custom_target(
 # or when we haven't yet done so.
 #
 # With this setup, we'll compile when the flag file doesn't exist (i.e. on
-# first build or after a clean), when any of the jank sources for these libs
-# change, or whenever the jank binary changes.
+# first build or after a clean), when any of the cljn sources for these libs
+# change, or whenever the cljn binary changes.
 set(jank_core_libraries_flag "${CMAKE_BINARY_DIR}/classes/core-libraries")
 add_custom_command(
-  DEPENDS ${CMAKE_BINARY_DIR}/jank-phase-1${CMAKE_EXECUTABLE_SUFFIX} ${jank_clojure_core_sources} ${jank_other_core_sources} ${jank_incremental_pch_flag}
+  DEPENDS ${CMAKE_BINARY_DIR}/cljn-phase-1${CMAKE_EXECUTABLE_SUFFIX} ${jank_clojure_core_sources} ${jank_other_core_sources} ${jank_incremental_pch_flag}
   OUTPUT ${jank_core_libraries_flag}
   BYPRODUCTS ${jank_clojure_core_output} ${jank_nrepl_server_outputs}
-  COMMAND ${CMAKE_BINARY_DIR}/jank-phase-1${CMAKE_EXECUTABLE_SUFFIX} ${jank_core_lib_optimization} --force-binary-version 0 compile-module --target-dir ${CMAKE_BINARY_DIR}/core-libs --output-target object clojure.core
-  COMMAND ${CMAKE_BINARY_DIR}/jank-phase-1${CMAKE_EXECUTABLE_SUFFIX} ${jank_core_lib_optimization} --force-binary-version 0 compile-module --target-dir ${CMAKE_BINARY_DIR}/core-libs ${jank_core_lib_output_target} clojure.core
-  COMMAND ${CMAKE_BINARY_DIR}/jank-phase-1${CMAKE_EXECUTABLE_SUFFIX} ${jank_core_lib_optimization} --force-binary-version 0 compile-module --target-dir ${CMAKE_BINARY_DIR}/core-libs ${jank_core_lib_output_target} jank.nrepl.server.core
+  COMMAND ${CMAKE_BINARY_DIR}/cljn-phase-1${CMAKE_EXECUTABLE_SUFFIX} ${jank_core_lib_optimization} --force-binary-version 0 compile-module --target-dir ${CMAKE_BINARY_DIR}/core-libs --output-target object clojure.core
+  COMMAND ${CMAKE_BINARY_DIR}/cljn-phase-1${CMAKE_EXECUTABLE_SUFFIX} ${jank_core_lib_optimization} --force-binary-version 0 compile-module --target-dir ${CMAKE_BINARY_DIR}/core-libs ${jank_core_lib_output_target} clojure.core
+  COMMAND ${CMAKE_BINARY_DIR}/cljn-phase-1${CMAKE_EXECUTABLE_SUFFIX} ${jank_core_lib_optimization} --force-binary-version 0 compile-module --target-dir ${CMAKE_BINARY_DIR}/core-libs ${jank_core_lib_output_target} jank.nrepl.server.core
   COMMAND touch ${jank_core_libraries_flag}
 )
 add_custom_target(
@@ -1133,8 +1133,8 @@ add_custom_target(
 # ---- Compiled Clojure libraries ----
 
 # ---- Clang format YAML ----
-# We copy this into our binary directory so that jank can use it to format code. It's also
-# installed alongside jank, for the same reason.
+# We copy this into our binary directory so that cljn can use it to format code. It's also
+# installed alongside cljn, for the same reason.
 file(COPY ${CMAKE_SOURCE_DIR}/../.clang-format DESTINATION ${CMAKE_BINARY_DIR})
 # ---- Clang format YAML ----
 

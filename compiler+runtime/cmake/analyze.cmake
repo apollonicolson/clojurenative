@@ -22,6 +22,6 @@ if(jank_analyze)
   endif()
 
   # Use a stable version name for analysis builds, to enable caching.
-  set(jank_version "jank-${CMAKE_PROJECT_VERSION}-analyze")
+  set(jank_version "cljn-${CMAKE_PROJECT_VERSION}-analyze")
   set(CMAKE_CXX_CLANG_TIDY ${CMAKE_CXX_CLANG_TIDY} --use-color)
 endif()

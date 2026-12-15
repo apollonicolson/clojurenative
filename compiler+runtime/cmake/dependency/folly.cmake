@@ -1,7 +1,7 @@
 # ---- libfolly.a ----
 # Folly is well and truly a pain in the ass to build through its
 # own build system. It regularly fails to build for me
-# on all sorts of standard systems (both Linux and macOS) and jank
+# on all sorts of standard systems (both Linux and macOS) and cljn
 # has been running with custom patches for several months now. After
 # running into compilation issues with it yet again, I've decided to
 # just rip the good bits out and only compile what we need.
