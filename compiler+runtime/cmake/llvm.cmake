@@ -1,6 +1,6 @@
 # LLVM/Clang default paths
 if(NOT DEFINED llvm_dir)
-  if(jank_local_clang)
+  if(cljn_local_clang)
     set(llvm_dir "${CMAKE_BINARY_DIR}/llvm-install/usr/local")
   endif()
 endif()

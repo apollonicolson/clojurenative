@@ -47,8 +47,8 @@ target_include_directories(
   "$<BUILD_INTERFACE:${PROJECT_SOURCE_DIR}/third-party/boost-process/include>"
 )
 set_property(TARGET folly_lib PROPERTY OUTPUT_NAME folly)
-target_compile_features(folly_lib PUBLIC ${jank_cxx_standard})
-target_compile_options(folly_lib PUBLIC ${jank_common_compiler_flags} ${jank_aot_compiler_flags} -w)
-target_link_options(folly_lib PRIVATE ${jank_linker_flags})
+target_compile_features(folly_lib PUBLIC ${cljn_cxx_standard})
+target_compile_options(folly_lib PUBLIC ${cljn_common_compiler_flags} ${cljn_aot_compiler_flags} -w)
+target_link_options(folly_lib PRIVATE ${cljn_linker_flags})
 set_target_properties(folly_lib PROPERTIES ENABLE_EXPORTS 1)
 # ---- libfolly.a ----

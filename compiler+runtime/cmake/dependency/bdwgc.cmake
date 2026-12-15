@@ -16,11 +16,11 @@ set(CMAKE_CXX_CLANG_TIDY_OLD ${CMAKE_CXX_CLANG_TIDY})
   set(enable_throw_bad_alloc_library ON CACHE BOOL "Enable C++ gctba library build")
   set(enable_gc_debug OFF CACHE BOOL "Support for pointer back-tracing")
 
-  if(jank_profile_gc)
+  if(cljn_profile_gc)
     set(enable_valgrind_tracking ON CACHE BOOL "Support tracking GC_malloc and friends for heap profiling tools")
   endif()
 
-  if(jank_debug_gc)
+  if(cljn_debug_gc)
     set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -DGC_ASSERTIONS")
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -DGC_ASSERTIONS")
     set(enable_gc_debug ON CACHE BOOL "Support for pointer back-tracing")

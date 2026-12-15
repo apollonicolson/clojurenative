@@ -1,4 +1,4 @@
-if(jank_analyze)
+if(cljn_analyze)
   if (WIN32)
     execute_process(
       COMMAND cygpath -m /usr/local/bin/clang-tidy-cache-wrapper
@@ -22,6 +22,6 @@ if(jank_analyze)
   endif()
 
   # Use a stable version name for analysis builds, to enable caching.
-  set(jank_version "cljn-${CMAKE_PROJECT_VERSION}-analyze")
+  set(cljn_version "cljn-${CMAKE_PROJECT_VERSION}-analyze")
   set(CMAKE_CXX_CLANG_TIDY ${CMAKE_CXX_CLANG_TIDY} --use-color)
 endif()
