@@ -22,13 +22,13 @@ function subdir
   local archive_name
   archive_name="$(basename "${1}")"
   case "${archive_name}" in
-    libjank-dynamic.a|libjank-compiler.a|libcljn-dynamic.a|libcljn-compiler.a)
+    libcljn-dynamic.a|libcljn-compiler.a)
       echo "dynamic"
       ;;
-    libjank-phase-2.a|libcljn-phase-2.a)
+    libcljn-phase-2.a)
       echo "phase-2"
       ;;
-    libjank-static.a|libcljn-static.a)
+    libcljn-static.a)
       echo "static"
       ;;
     *)
@@ -60,28 +60,28 @@ case "${command}" in
     mkdir -p "${cache_dir}"
     ;;
 
-  # We use this prior to building the jank executable, but after building all libraries.
+  # We use this prior to building the cljn executable, but after building all libraries.
   merge-phase-1)
     object_files="$(find_objects common) $(find_objects dynamic)"
-    merge_output="${cmake_binary_dir}/libjank-dynamic-runtime-phase-1.a"
+    merge_output="${cmake_binary_dir}/libcljn-dynamic-runtime-phase-1.a"
     build_archive "${object_files}" "${merge_output}"
 
     object_files="$(find_objects common) $(find_objects static)"
-    merge_output="${cmake_binary_dir}/libjank-static-runtime-phase-1.a"
+    merge_output="${cmake_binary_dir}/libcljn-static-runtime-phase-1.a"
     build_archive "${object_files}" "${merge_output}"
     ;;
 
   # This follows merge, but also bundles in the Clojure core library object files, following
-  # jank's phase 2 building.
+  # cljn's phase 2 building.
   merge-phase-2-dynamic)
-    object_files="$(find_objects common) $(find_objects dynamic) $(find_objects phase-2) @jank_clojure_core_binary_output@ @jank_nrepl_server_outputs_str@"
-    merge_output="${cmake_binary_dir}/libjank-dynamic-runtime.a"
+    object_files="$(find_objects common) $(find_objects dynamic) $(find_objects phase-2) @cljn_clojure_core_binary_output@ @cljn_nrepl_server_outputs_str@"
+    merge_output="${cmake_binary_dir}/libcljn-dynamic-runtime.a"
     build_archive "${object_files}" "${merge_output}"
     ;;
 
   merge-phase-2-static)
-    object_files="$(find_objects common) $(find_objects static) $(find_objects phase-2) @jank_clojure_core_binary_output@ @jank_nrepl_server_outputs_str@"
-    merge_output="${cmake_binary_dir}/libjank-static-runtime.a"
+    object_files="$(find_objects common) $(find_objects static) $(find_objects phase-2) @cljn_clojure_core_binary_output@ @cljn_nrepl_server_outputs_str@"
+    merge_output="${cmake_binary_dir}/libcljn-static-runtime.a"
     build_archive "${object_files}" "${merge_output}"
     ;;
 

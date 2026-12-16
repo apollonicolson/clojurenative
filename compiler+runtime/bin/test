@@ -5,6 +5,6 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 # Remove any previous code coverage files.
-rm -f "${here}/../build"/jank-*.profraw "${here}/../build"/jank.profdata
+rm -f "${here}/../build"/cljn-*.profraw "${here}/../build"/cljn.profdata
 
-"${here}/compile" && "${here}/../build/jank-test" "$@"
+"${here}/compile" && "${here}/../build/cljn-test" "$@"
