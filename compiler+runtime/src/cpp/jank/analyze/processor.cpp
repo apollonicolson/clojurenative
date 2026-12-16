@@ -942,8 +942,8 @@ namespace jank::analyze
           current_frame,
           needs_box,
           o,
-          /* TODO: This works, but it has no source info. */
-          make_box<obj::symbol>("()"),
+          expect_object<obj::symbol>(
+            runtime::with_meta(make_box<obj::symbol>("()"), o->get_meta())),
           source_type,
           scope,
           expr::cpp_value::value_kind::operator_call) };
@@ -982,20 +982,27 @@ namespace jank::analyze
         latest_expansion(macro_expansions));
     }
 
+    /* TODO: Show candidate info for these errors. */
     for(usize i{}; i < param_count; ++i)
     {
-      /* TODO: Also check jank conversions. */
       auto const param_type{ cppinterop::get_function_arg_type_from_type(source_type, i) };
       if(!cpp_util::is_implicitly_convertible(arg_types[i], param_type))
       {
-        return error::analyze_invalid_cpp_call(
-          util::format(
-            "Unable to call function since argument {} is not convertible from `{}` to `{}`.",
-            i,
-            cpp_util::get_qualified_type_name(arg_types[i]),
-            cpp_util::get_qualified_type_name(param_type)),
-          object_source(o),
-          latest_expansion(macro_expansions));
+        auto const new_last_expression{
+          apply_implicit_conversion(arg_exprs[i], arg_types[i], param_type, macro_expansions)
+        };
+        if(new_last_expression.is_err())
+        {
+          return error::analyze_invalid_cpp_call(
+            util::format(
+              "Unable to call function since argument {} is not convertible from `{}` to `{}`.",
+              i,
+              cpp_util::get_qualified_type_name(arg_types[i]),
+              cpp_util::get_qualified_type_name(param_type)),
+            object_source(o),
+            latest_expansion(macro_expansions));
+        }
+        arg_exprs[i] = new_last_expression.expect_ok();
       }
     }
 
@@ -4950,16 +4957,17 @@ namespace jank::analyze
                                         && cpp_util::is_trait_convertible(last_expression_type))
                                        || (cpp_util::is_any_object(last_expression_type)
                                            && cpp_util::is_trait_convertible(return_type)) };
-      if(!cpp_util::is_constructible(return_type, last_expression_type) && !is_trait_convertible)
+      if((!cpp_util::is_constructible(return_type, last_expression_type) && !is_trait_convertible)
+         || !cpp_util::is_implicitly_assignable(last_expression_type, return_type))
       {
-        /* TODO: Point at last expression. */
         return error::analyze_invalid_cpp_conversion(
-          util::format("This function is returning a `{}` which is not compatible with the "
-                       "specified return type of `{}`.",
-                       cpp_util::get_qualified_type_name(last_expression_type),
-                       cpp_util::get_qualified_type_name(return_type)),
-          object_source(list),
-          latest_expansion(macro_expansions));
+                 util::format("This function is returning a `{}` which is not compatible with the "
+                              "specified return type of `{}`.",
+                              cpp_util::get_qualified_type_name(last_expression_type),
+                              cpp_util::get_qualified_type_name(return_type)),
+                 object_source(last_expression->form),
+                 latest_expansion(macro_expansions))
+          ->add_usage(read::parse::reparse_nth(list, list->count() - 1));
       }
 
       auto const new_last_expression{ apply_implicit_conversion(last_expression,
