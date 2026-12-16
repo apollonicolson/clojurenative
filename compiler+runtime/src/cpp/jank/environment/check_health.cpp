@@ -90,6 +90,14 @@ namespace jank::environment
                         JANK_CMAKE_BUILD_TYPE);
   }
 
+  static jtl::immutable_string jank_path()
+  {
+    return util::format("{}─ ✅{} cljn binary path: {}",
+                        text_style::green,
+                        text_style::reset,
+                        util::process_path());
+  }
+
   static jtl::immutable_string jank_asserts()
   {
 #ifndef NDEBUG
@@ -463,6 +471,7 @@ namespace jank::environment
     util::println("{}", header("cljn install", max_width));
     util::println("{}", jank_version());
     util::println("{}", jank_cmake_build_type());
+    util::println("{}", jank_path());
     util::print("{}", jank_asserts());
     util::println("{}", jank_resource_dir());
     util::println("{}", jank_user_cache_dir());
