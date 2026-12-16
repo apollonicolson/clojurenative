@@ -18,6 +18,9 @@ namespace jank::analyze::expr
   {
     static constexpr bool pointer_free{ false };
 
+    bool is_cpp_fn() const;
+
+    /* We'll only either have a `fn` or a `cpp_fn`. Not both. Not neither. */
     jtl::ptr<function> fn;
     jtl::ptr<struct cpp_function> cpp_fn;
     jtl::immutable_string name;
@@ -29,7 +32,6 @@ namespace jank::analyze::expr
     /* Is there any named recrusion within this function (tail or otherwise)?
      * This counts any named recursion reference, not just calls. */
     bool is_named_recursive{};
-    bool is_cpp_fn{};
     /* TODO: is_pure */
   };
 

@@ -239,7 +239,7 @@ namespace jank::ir
 
     auto const fn_scope{ b.cpp_scope_open() };
 
-    if(!arity.fn_ctx->is_cpp_fn)
+    if(!arity.fn_ctx->is_cpp_fn())
     {
       b.locals[runtime::munge(fn_name)] = b.parameter(analyze::expression_position::value,
                                                       analyze::cpp_util::untyped_object_ref_type(),
@@ -327,11 +327,11 @@ namespace jank::ir
       }
     }
 
-    if(!arity.fn_ctx->is_cpp_fn && arity.body->values.empty())
+    if(!arity.fn_ctx->is_cpp_fn() && arity.body->values.empty())
     {
       b.literal(analyze::expression_position::tail, runtime::jank_nil);
     }
-    else if(arity.fn_ctx->is_cpp_fn && analyze::cppinterop::is_void(arity.return_type))
+    else if(arity.fn_ctx->is_cpp_fn() && analyze::cppinterop::is_void(arity.return_type))
     {
       b.ret_void();
     }
@@ -982,7 +982,10 @@ namespace jank::ir
 
   jtl::option<identifier> gen(analyze::expr::cpp_function_ref const expr, builder &b)
   {
-    auto const arity{ gen_arity(*b.mod, expr->name, runtime::munge(expr->name), expr->arities[0]) };
+    auto const arity{ gen_arity(*b.mod,
+                                expr->arities[0].fn_ctx->name,
+                                runtime::munge(expr->arities[0].fn_ctx->unique_name),
+                                expr->arities[0]) };
 
     auto const captures{ expr->captures() };
     auto const is_closure{ !captures.empty() };

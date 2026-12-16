@@ -9,12 +9,8 @@ namespace jank::analyze::expr
   cpp_function::cpp_function(expression_position const position,
                              local_frame_ptr const frame,
                              bool const needs_box,
-                             object_ref const form,
-                             jtl::immutable_string const &name,
-                             jtl::immutable_string const &unique_name)
+                             object_ref const form)
     : expression{ expr_kind, position, frame, needs_box, form }
-    , name{ name }
-    , unique_name{ unique_name }
   {
   }
 
@@ -22,13 +18,9 @@ namespace jank::analyze::expr
                              local_frame_ptr const frame,
                              bool const needs_box,
                              object_ref const form,
-                             jtl::immutable_string const &name,
-                             jtl::immutable_string const &unique_name,
                              native_vector<function_arity> &&arities,
                              jtl::ptr<void> const type)
     : expression{ expr_kind, position, frame, needs_box, form }
-    , name{ name }
-    , unique_name{ unique_name }
     , arities{ jtl::move(arities) }
     , type{ type }
   {
@@ -55,14 +47,8 @@ namespace jank::analyze::expr
       arity_maps = arity_maps->conj(e.to_runtime_data());
     }
 
-    return merge(
-      expression::to_runtime_data(),
-      obj::persistent_array_map::create_unique(make_box("name"),
-                                               jank::detail::to_runtime_data(name),
-                                               make_box("unique_name"),
-                                               jank::detail::to_runtime_data(unique_name),
-                                               make_box("arities"),
-                                               arity_maps));
+    return merge(expression::to_runtime_data(),
+                 obj::persistent_array_map::create_unique(make_box("arities"), arity_maps));
   }
 
   void cpp_function::walk(std::function<void(jtl::ref<expression>)> const &f)

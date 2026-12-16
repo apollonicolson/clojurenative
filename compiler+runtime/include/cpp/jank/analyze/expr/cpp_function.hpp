@@ -14,15 +14,11 @@ namespace jank::analyze::expr
     cpp_function(expression_position position,
                  local_frame_ptr frame,
                  bool needs_box,
-                 runtime::object_ref form,
-                 jtl::immutable_string const &name,
-                 jtl::immutable_string const &unique_name);
+                 runtime::object_ref form);
     cpp_function(expression_position position,
                  local_frame_ptr frame,
                  bool needs_box,
                  runtime::object_ref form,
-                 jtl::immutable_string const &name,
-                 jtl::immutable_string const &unique_name,
                  native_vector<function_arity> &&arities,
                  jtl::ptr<void> const type);
 
@@ -35,8 +31,6 @@ namespace jank::analyze::expr
     void walk(std::function<void(jtl::ref<expression>)> const &f) override;
     jtl::ptr<void> get_type() const override;
 
-    jtl::immutable_string name;
-    jtl::immutable_string unique_name;
     native_vector<function_arity> arities;
     jtl::ptr<void> type;
   };

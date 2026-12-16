@@ -7,6 +7,11 @@ namespace jank::analyze::expr
 {
   using namespace jank::runtime;
 
+  bool function_context::is_cpp_fn() const
+  {
+    return cpp_fn;
+  }
+
   function::function()
     : expression{ expr_kind }
   {

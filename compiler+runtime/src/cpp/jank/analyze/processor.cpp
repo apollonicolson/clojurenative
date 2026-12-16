@@ -4771,51 +4771,79 @@ namespace jank::analyze
   }
 
   processor::expression_result
-  processor::analyze_cpp_fn(obj::persistent_list_ref const l,
+  processor::analyze_cpp_fn(obj::persistent_list_ref full_list,
                             local_frame_ptr const current_frame,
                             expression_position const position,
                             jtl::option<expr::function_context_ref> const &fn_ctx,
                             bool const needs_box)
   {
-    auto const count(l->count());
-    if(count < 3)
+    auto const length(full_list->count());
+    if(length < 3)
     {
       return error::analyze_invalid_cpp_delete(
                "Correct `cpp/fn` forms need a return type and a parameter vector.",
-               object_source(l->first()),
+               object_source(full_list->first()),
                latest_expansion(macro_expansions))
-        ->add_usage(read::parse::reparse_nth(l, 0));
+        ->add_usage(read::parse::reparse_nth(full_list, 0));
     }
+    auto list(full_list);
 
-    auto const return_type_obj(l->data.rest().first().unwrap());
+    auto const return_type_obj(list->data.rest().first().unwrap());
     auto const return_type_expr_res(analyze_type(return_type_obj, current_frame, fn_ctx));
     if(return_type_expr_res.is_err())
     {
-      return return_type_expr_res.expect_err()->add_usage(read::parse::reparse_nth(l, 1));
+      return return_type_expr_res.expect_err()->add_usage(read::parse::reparse_nth(list, 1));
     }
     auto const return_type{ return_type_expr_res.expect_ok() };
     auto const is_void_return_type{ cppinterop::is_void(return_type) };
 
-    auto const &params_obj(l->data.rest().rest().first().unwrap());
-    if(params_obj.get_type() != runtime::object_type::persistent_vector)
+    jtl::immutable_string name, unique_name;
+    auto first_elem(list->data.rest().rest().first().unwrap());
+    if(first_elem.get_type() == runtime::object_type::symbol)
+    {
+      auto const s(runtime::expect_object<runtime::obj::symbol>(first_elem));
+      if(s->name.starts_with('.'))
+      {
+        return error::analyze_invalid_cpp_position(s->to_string(),
+                                                   object_source(first_elem),
+                                                   latest_expansion(macro_expansions));
+      }
+      name = s->name;
+      unique_name = __rt_ctx->unique_namespaced_string(name);
+      if(length < 4)
+      {
+        return error::analyze_invalid_fn("This function is missing its parameter vector.",
+                                         object_source(full_list->data.first().unwrap()),
+                                         latest_expansion(macro_expansions));
+      }
+      first_elem = list->data.rest().rest().rest().first().unwrap();
+      list = make_box(list->data.rest().rest());
+    }
+    else
+    {
+      name = __rt_ctx->unique_namespaced_string("fn");
+      unique_name = name;
+    }
+
+    if(first_elem.get_type() != runtime::object_type::persistent_vector)
     {
       return error::analyze_invalid_fn_parameters(
                "The parameter vector for this function must be a vector.",
-               object_source(params_obj),
+               object_source(first_elem),
                latest_expansion(macro_expansions))
-        ->add_usage(read::parse::reparse_nth(l, 0));
+        ->add_usage(read::parse::reparse_nth(list, 0));
     }
 
-    auto const params(runtime::expect_object<runtime::obj::persistent_vector>(params_obj));
+    auto const params(runtime::expect_object<runtime::obj::persistent_vector>(first_elem));
 
     if(params->count() % 2 != 0)
     {
       return error::analyze_invalid_fn_parameters(
                "The parameter vector for this function has an odd number of elements. Each "
                "paramter must be preceded by its type, leading to an even number of elements.",
-               object_source(params_obj),
+               object_source(first_elem),
                latest_expansion(macro_expansions))
-        ->add_usage(read::parse::reparse_nth(l, 0));
+        ->add_usage(read::parse::reparse_nth(list, 0));
     }
 
     /* Using recur from this function is fine, even if we're in a try, since the jump target
@@ -4889,20 +4917,18 @@ namespace jank::analyze
       param_symbols.emplace_back(sym, param_type);
     }
 
-    auto const name{ __rt_ctx->unique_namespaced_string("cpp_fn") };
-    auto const ret{
-      jtl::make_ref<expr::cpp_function>(position, current_frame, needs_box, l, name, name)
-    };
+    auto const ret{ jtl::make_ref<expr::cpp_function>(position, current_frame, needs_box, list) };
 
     auto cpp_fn_ctx(jtl::make_ref<expr::function_context>());
+    cpp_fn_ctx->name = name;
+    cpp_fn_ctx->unique_name = unique_name;
     cpp_fn_ctx->cpp_fn = ret;
     cpp_fn_ctx->param_count = param_symbols.size();
-    cpp_fn_ctx->is_cpp_fn = true;
     frame->fn_ctx = cpp_fn_ctx;
-    auto const body_do{ jtl::make_ref<expr::do_>(expression_position::tail, frame, true, l) };
-    usize const form_count{ l->count() - 3 };
+    auto const body_do{ jtl::make_ref<expr::do_>(expression_position::tail, frame, true, list) };
+    usize const form_count{ list->count() - 3 };
     usize i{};
-    for(auto const &item : l->data.rest().rest().rest())
+    for(auto const &item : list->data.rest().rest().rest())
     {
       auto const last_item{ (++i == form_count) && !is_void_return_type };
       auto const position(last_item ? expression_position::tail : expression_position::statement);
@@ -4932,7 +4958,7 @@ namespace jank::analyze
                        "specified return type of `{}`.",
                        cpp_util::get_qualified_type_name(last_expression_type),
                        cpp_util::get_qualified_type_name(return_type)),
-          object_source(l),
+          object_source(list),
           latest_expansion(macro_expansions));
       }
 
@@ -4951,7 +4977,7 @@ namespace jank::analyze
       return error::analyze_invalid_cpp_conversion(
         util::format("This function is expected to return a `{}`, but the function body is empty.",
                      cpp_util::get_qualified_type_name(return_type)),
-        object_source(l),
+        object_source(list),
         latest_expansion(macro_expansions));
     }
 

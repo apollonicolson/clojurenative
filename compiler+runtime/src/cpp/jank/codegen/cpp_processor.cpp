@@ -1972,12 +1972,12 @@ namespace jank::codegen
       param_shadows_fn |= param.name->name == fn.arity->fn_ctx->name;
     }
 
-    if(fn.arity->fn_ctx->is_cpp_fn)
+    if(fn.arity->fn_ctx->is_cpp_fn())
     {
       util::format_to(b.body_buffer,
                       "\n{} {}(",
                       analyze::cpp_util::get_qualified_type_name(fn.arity->return_type),
-                      munged_fn_name);
+                      munged_linkage_name);
     }
     else
     {
@@ -1994,7 +1994,7 @@ namespace jank::codegen
      * to get it to the right type. */
     native_vector<jtl::immutable_string> param_names;
 
-    bool needs_comma{ !fn.arity->fn_ctx->is_cpp_fn };
+    bool needs_comma{ !fn.arity->fn_ctx->is_cpp_fn() };
     for(auto const &param : fn.arity->params)
     {
       if(needs_comma)
@@ -2003,7 +2003,7 @@ namespace jank::codegen
       }
       needs_comma = true;
 
-      if(fn.arity->fn_ctx->is_cpp_fn)
+      if(fn.arity->fn_ctx->is_cpp_fn())
       {
         auto const munged{ munge(param.name->name) };
         util::format_to(b.body_buffer,
@@ -2041,7 +2041,7 @@ namespace jank::codegen
                       munged_fn_name);
     }
 
-    if(!fn.arity->fn_ctx->is_cpp_fn)
+    if(!fn.arity->fn_ctx->is_cpp_fn())
     {
       u8 param_index{};
       for(auto const &param : fn.arity->params)
@@ -2083,7 +2083,7 @@ namespace jank::codegen
       gen(b.function->blocks[b.block_index].instructions[b.instruction_index], b);
     }
 
-    if(!fn.arity->fn_ctx->is_cpp_fn && fn.arity->body->values.empty())
+    if(!fn.arity->fn_ctx->is_cpp_fn() && fn.arity->body->values.empty())
     {
       util::format_to(b.body_buffer, "return { };\n");
     }
