@@ -1272,6 +1272,18 @@ namespace jank::runtime
       jank_debug_assert(!detail::is_tagged_pointer(this->data));
     }
 
+    /* integer_ref and real_ref can both be constructed with small_real_ref and small_integer_ref,
+     * which is important for codegen because we box C++ literals for deduping. */
+    template <typename C>
+    requires((T::obj_type == object_type::real || T::obj_type == object_type::integer)
+             && (C::obj_type == object_type::small_real
+                 || C::obj_type == object_type::small_integer))
+    oref(oref<C> const &data) noexcept
+      : data{ new(UseGC) T{ data.data } }
+    {
+      jank_debug_assert(!detail::is_tagged_pointer(this->data));
+    }
+
     ~oref() = default;
 
     void reset() noexcept

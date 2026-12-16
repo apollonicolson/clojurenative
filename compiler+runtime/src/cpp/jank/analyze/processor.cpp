@@ -994,13 +994,14 @@ namespace jank::analyze
         if(new_last_expression.is_err())
         {
           return error::analyze_invalid_cpp_call(
-            util::format(
-              "Unable to call function since argument {} is not convertible from `{}` to `{}`.",
-              i,
-              cpp_util::get_qualified_type_name(arg_types[i]),
-              cpp_util::get_qualified_type_name(param_type)),
-            object_source(o),
-            latest_expansion(macro_expansions));
+                   util::format("Unable to call function since argument {} is not convertible from "
+                                "`{}` to `{}`.",
+                                i,
+                                cpp_util::get_qualified_type_name(arg_types[i]),
+                                cpp_util::get_qualified_type_name(param_type)),
+                   object_source(arg_exprs[i]->form),
+                   latest_expansion(macro_expansions))
+            ->add_usage(read::parse::reparse_nth(o, i + 1));
         }
         arg_exprs[i] = new_last_expression.expect_ok();
       }
@@ -1095,6 +1096,8 @@ namespace jank::analyze
         return expr;
       case cpp_util::implicit_conversion_action::into_object:
         {
+          /* This is important, since it effectively allows us to dedupe all of our C++ literals
+           * which are used in boxed positions. Without this, compile times go BOOM. */
           if(expr->kind == expression_kind::cpp_literal)
           {
             auto const cpp_lit{ llvm::cast<expr::cpp_literal>(expr.data) };
@@ -4953,37 +4956,26 @@ namespace jank::analyze
     {
       auto const last_expression{ body_do->values.back() };
       auto const last_expression_type{ cpp_util::expression_type(last_expression) };
-      auto const is_return_type_any_object{ cpp_util::is_any_object(return_type) };
-      auto const is_last_expression_type_any_object{ cpp_util::is_any_object(
-        last_expression_type) };
-      auto const is_trait_convertible{ (is_return_type_any_object
-                                        && cpp_util::is_trait_convertible(last_expression_type))
-                                       || (cpp_util::is_any_object(last_expression_type)
-                                           && cpp_util::is_trait_convertible(return_type)) };
-      if((!cpp_util::is_constructible(return_type, last_expression_type) && !is_trait_convertible)
-         /* Ensure that typed object -> typed object is actually assignable. */
-         || (is_return_type_any_object && is_last_expression_type_any_object
-             && !cpp_util::is_implicitly_assignable(last_expression_type, return_type)))
+      if(!cpp_util::is_constructible(return_type, last_expression_type))
       {
-        return error::analyze_invalid_cpp_conversion(
-                 util::format("This function is returning a `{}` which is not compatible with the "
-                              "specified return type of `{}`.",
-                              cpp_util::get_qualified_type_name(last_expression_type),
-                              cpp_util::get_qualified_type_name(return_type)),
-                 object_source(last_expression->form),
-                 latest_expansion(macro_expansions))
-          ->add_usage(read::parse::reparse_nth(list, list->count() - 1));
+        auto const new_last_expression{ apply_implicit_conversion(last_expression,
+                                                                  last_expression_type,
+                                                                  return_type,
+                                                                  macro_expansions) };
+        if(new_last_expression.is_err())
+        {
+          return error::analyze_invalid_cpp_conversion(
+                   util::format(
+                     "This function is returning a `{}` which is not compatible with the "
+                     "specified return type of `{}`.",
+                     cpp_util::get_qualified_type_name(last_expression_type),
+                     cpp_util::get_qualified_type_name(return_type)),
+                   object_source(last_expression->form),
+                   latest_expansion(macro_expansions))
+            ->add_usage(read::parse::reparse_nth(list, list->count() - 1));
+        }
+        body_do->values.back() = new_last_expression.expect_ok();
       }
-
-      auto const new_last_expression{ apply_implicit_conversion(last_expression,
-                                                                last_expression_type,
-                                                                return_type,
-                                                                macro_expansions) };
-      if(new_last_expression.is_err())
-      {
-        return new_last_expression.expect_err();
-      }
-      body_do->values.back() = new_last_expression.expect_ok();
     }
     else if(!is_void_return_type)
     {

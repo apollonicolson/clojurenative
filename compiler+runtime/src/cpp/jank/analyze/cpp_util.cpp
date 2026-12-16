@@ -2068,17 +2068,28 @@ namespace jank::analyze::cpp_util
       return implicit_conversion_action::from_object;
     }
 
+    /* Typed objects need to be handled specially, since they are generally not compatible
+     * with each other. Only if we can construct one from the other can we do anything. */
+    if(is_typed_object_ref(expected_type) && is_typed_object_ref(expr_type))
+    {
+      if(is_constructible(expected_type, expr_type))
+      {
+        return implicit_conversion_action::none;
+      }
+      return implicit_conversion_action::unknown;
+    }
+
     /* We can only allow an `into_object` action under these conditions, assuming the
-      * value type is trait convertible:
-      *
-      * 1. The expected type is a type-erased object
-      * 2. The value type is integral
-      * 3. The expected type is a typed object and we do a `can_box_as` check
-      *
-      * The second case is an edge case built around the third case, since the `can_box_as`
-      * check will fail for integral types since the `into_object` function on the integral
-      * trait will return an `object_ref` rather then a typed object. This is because it might
-      * be a `small_integer` or an `integer` and we can only know at runtime. */
+     * value type is trait convertible:
+     *
+     * 1. The expected type is a type-erased object
+     * 2. The value type is integral
+     * 3. The expected type is a typed object and we do a `can_box_as` check
+     *
+     * The second case is an edge case built around the third case, since the `can_box_as`
+     * check will fail for integral types since the `into_object` function on the integral
+     * trait will return an `object_ref` rather then a typed object. This is because it might
+     * be a `small_integer` or an `integer` and we can only know at runtime. */
     if((is_any_object(expected_type) && is_trait_convertible(expr_type))
        && (!is_typed_object_ref(expected_type) || is_any_object(expr_type)
            || (cppinterop::is_integral(expr_type) && !is_bool(expr_type)
