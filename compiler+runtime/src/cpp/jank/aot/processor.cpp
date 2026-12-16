@@ -326,7 +326,7 @@ int main(int argc, const char** argv)
 
     if(util::cli::opts.target_runtime == util::cli::compilation_runtime::static_)
     {
-      for(auto const &lib : { "-ljank-static-runtime", "-lm" })
+      for(auto const &lib : { "-lcljn-static-runtime", "-lm" })
       {
         linker_args.push_back(strdup(lib));
       }
@@ -342,7 +342,7 @@ int main(int argc, const char** argv)
     }
     else
     {
-      for(auto const &lib : { "-ljank-dynamic-runtime", "-lLLVM", "-lclang-cpp", "-lm", "-lz" })
+      for(auto const &lib : { "-lcljn-dynamic-runtime", "-lLLVM", "-lclang-cpp", "-lm", "-lz" })
       {
         linker_args.push_back(strdup(lib));
       }
@@ -431,7 +431,7 @@ int main(int argc, const char** argv)
     {
       auto const &mod{ n->name->name };
 
-      /* Core modules will be linked as part of libjank-standalone.a. */
+      /* Core modules will be linked as part of libcljn-standalone.a. */
       if(runtime::module::is_core_module(mod))
       {
         continue;

@@ -76,7 +76,7 @@ namespace jank::environment
 
   static jtl::immutable_string jank_version()
   {
-    return util::format("{}─ ✅{} jank version: {}",
+    return util::format("{}─ ✅{} cljn version: {}",
                         text_style::green,
                         text_style::reset,
                         JANK_VERSION);
@@ -84,7 +84,7 @@ namespace jank::environment
 
   static jtl::immutable_string jank_cmake_build_type()
   {
-    return util::format("{}─ ✅{} jank cmake build type: {}",
+    return util::format("{}─ ✅{} cljn cmake build type: {}",
                         text_style::green,
                         text_style::reset,
                         JANK_CMAKE_BUILD_TYPE);
@@ -93,7 +93,7 @@ namespace jank::environment
   static jtl::immutable_string jank_asserts()
   {
 #ifndef NDEBUG
-    return util::format("{}─ ⚠️  jank assertions are enabled; performance will be impacted {}\n",
+    return util::format("{}─ ⚠️  cljn assertions are enabled; performance will be impacted {}\n",
                         text_style::yellow,
                         text_style::reset);
 #else
@@ -126,7 +126,7 @@ namespace jank::environment
 
     jtl::string_builder sb;
     util::format_to(sb,
-                    "{}─ {}{} jank resource dir: {}{}{} {}{}{}",
+                    "{}─ {}{} cljn resource dir: {}{}{} {}{}{}",
                     col,
                     icon,
                     text_style::reset,
@@ -142,7 +142,7 @@ namespace jank::environment
     {
       util::format_to(
         sb,
-        "\n{}─ {}{} jank resolved resource dir: {}{}{} {}{}{}",
+        "\n{}─ {}{} cljn resolved resource dir: {}{}{} {}{}{}",
         col,
         icon,
         text_style::reset,
@@ -162,7 +162,7 @@ namespace jank::environment
   {
     auto const path{ util::user_cache_dir(util::binary_version()) };
     auto const configured_path_exists{ std::filesystem::exists(path.c_str()) };
-    return util::format("{}─ ✅{} jank user cache dir: {}{}{} {}{}{}",
+    return util::format("{}─ ✅{} cljn user cache dir: {}{}{} {}{}{}",
                         configured_path_exists ? text_style::green : text_style::yellow,
                         text_style::reset,
                         text_style::blue,
@@ -269,7 +269,7 @@ namespace jank::environment
     auto const pch_path{ util::find_pch(util::binary_version()) };
     if(pch_path.is_some())
     {
-      return util::format("{}─ ✅{} jank pch path: {}{}{} {}(found){}",
+      return util::format("{}─ ✅{} cljn pch path: {}{}{} {}(found){}",
                           text_style::green,
                           text_style::reset,
                           text_style::blue,
@@ -279,7 +279,7 @@ namespace jank::environment
                           text_style::reset);
     }
 
-    return util::format("{}─ ℹ️{} jank pch dir: {}{}{} {}(no pch found){}",
+    return util::format("{}─ ℹ️{} cljn pch dir: {}{}{} {}(no pch found){}",
                         text_style::yellow,
                         text_style::reset,
                         text_style::blue,
@@ -319,11 +319,11 @@ namespace jank::environment
 
     if(error)
     {
-      return util::format("{}─ ❌{} jank cannot jit compile c++",
+      return util::format("{}─ ❌{} cljn cannot jit compile c++",
                           text_style::red,
                           text_style::reset);
     }
-    return util::format("{}─ ✅{} jank can jit compile c++", text_style::green, text_style::reset);
+    return util::format("{}─ ✅{} cljn can jit compile c++", text_style::green, text_style::reset);
   }
 
   static jtl::immutable_string check_aot()
@@ -420,11 +420,11 @@ namespace jank::environment
 
     if(error)
     {
-      return util::format("{}─ ❌{} jank cannot aot compile working binaries",
+      return util::format("{}─ ❌{} cljn cannot aot compile working binaries",
                           text_style::red,
                           text_style::reset);
     }
-    return util::format("{}─ ✅{} jank can aot compile working binaries",
+    return util::format("{}─ ✅{} cljn can aot compile working binaries",
                         text_style::green,
                         text_style::reset);
   }
@@ -446,10 +446,10 @@ namespace jank::environment
                         text_style::reset);
   }
 
-  /* Runs through the various jank systems and outputs to stdout various status reports.
+  /* Runs through the various cljn systems and outputs to stdout various status reports.
    * This is meant to be useful for debugging distribution/installation issues.
    *
-   * Returns whether or not jank is healthy. */
+   * Returns whether or not cljn is healthy. */
   bool check_health()
   {
     auto const terminal_width{ jtl::terminal::get_size().width };
@@ -460,7 +460,7 @@ namespace jank::environment
     util::println("{}", system_triple());
     util::println("");
 
-    util::println("{}", header("jank install", max_width));
+    util::println("{}", header("cljn install", max_width));
     util::println("{}", jank_version());
     util::println("{}", jank_cmake_build_type());
     util::print("{}", jank_asserts());
@@ -476,9 +476,9 @@ namespace jank::environment
     /* If there's a fatal error with the install, don't even bother to check the runtime. */
     if(!fatal_error)
     {
-      util::println("{}", header("jank runtime", max_width));
+      util::println("{}", header("cljn runtime", max_width));
       auto const ret{ jank_init_dynamic(0, nullptr, true, nullptr, 0, [](int const, char const **) {
-        util::println("{}─ ✅{} jank runtime initialized", text_style::green, text_style::reset);
+        util::println("{}─ ✅{} cljn runtime initialized", text_style::green, text_style::reset);
         util::println("{}", pch_location());
         util::println("{}", check_cpp_jit());
         util::println("{}", check_aot());
@@ -496,7 +496,7 @@ namespace jank::environment
     util::println("{}", header("support", max_width));
     util::println(
       "If you're having issues with jank, please either "
-      "ask the jank community on the Clojurians Slack or report the issue on Github.\n");
+      "ask the cljn community on the Clojurians Slack or report the issue on Github.\n");
     util::println("─ Slack: {}https://clojurians.slack.com/archives/C03SRH97FDK{}",
                   text_style::underline,
                   text_style::no_underline);

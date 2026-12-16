@@ -57,10 +57,10 @@ namespace jank::util
     auto const xdg_cache(getenv("XDG_CACHE_HOME"));
     if(xdg_cache)
     {
-      res = util::format("{}/jank/{}", xdg_cache, binary_version);
+      res = util::format("{}/cljn/{}", xdg_cache, binary_version);
       return res;
     }
-    res = util::format("{}/.cache/jank/{}", user_home_dir(), binary_version);
+    res = util::format("{}/.cache/cljn/{}", user_home_dir(), binary_version);
     return res;
   }
 
