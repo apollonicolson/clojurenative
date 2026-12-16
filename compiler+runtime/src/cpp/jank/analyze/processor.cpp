@@ -4953,12 +4953,17 @@ namespace jank::analyze
     {
       auto const last_expression{ body_do->values.back() };
       auto const last_expression_type{ cpp_util::expression_type(last_expression) };
-      auto const is_trait_convertible{ (cpp_util::is_any_object(return_type)
+      auto const is_return_type_any_object{ cpp_util::is_any_object(return_type) };
+      auto const is_last_expression_type_any_object{ cpp_util::is_any_object(
+        last_expression_type) };
+      auto const is_trait_convertible{ (is_return_type_any_object
                                         && cpp_util::is_trait_convertible(last_expression_type))
                                        || (cpp_util::is_any_object(last_expression_type)
                                            && cpp_util::is_trait_convertible(return_type)) };
       if((!cpp_util::is_constructible(return_type, last_expression_type) && !is_trait_convertible)
-         || !cpp_util::is_implicitly_assignable(last_expression_type, return_type))
+         /* Ensure that typed object -> typed object is actually assignable. */
+         || (is_return_type_any_object && is_last_expression_type_any_object
+             && !cpp_util::is_implicitly_assignable(last_expression_type, return_type)))
       {
         return error::analyze_invalid_cpp_conversion(
                  util::format("This function is returning a `{}` which is not compatible with the "
