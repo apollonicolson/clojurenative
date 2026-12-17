@@ -1,0 +1,4 @@
+(let* [f (cpp/fn int [(:* int) p]
+           p)]
+  (f (cpp/new int 5))
+  :success)

@@ -1,0 +1,9 @@
+(cpp/raw "namespace jank::cpp::fn::return_type::typed_object
+          {
+            struct foo
+            { };
+          }")
+(let* [f (cpp/fn jank.runtime.obj.integer_ref []
+           (cpp/jank.cpp.fn.return_type.typed_object.foo))]
+  (f)
+  :success)

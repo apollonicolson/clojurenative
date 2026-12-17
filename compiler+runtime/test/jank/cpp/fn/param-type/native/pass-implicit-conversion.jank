@@ -1,0 +1,4 @@
+(let* [f (cpp/fn int [int i]
+           i)]
+  (when (= 3 (f 3.14159))
+    :success))

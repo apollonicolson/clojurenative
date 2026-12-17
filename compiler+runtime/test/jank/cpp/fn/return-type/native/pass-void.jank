@@ -1,0 +1,4 @@
+(let* [f (cpp/fn void []
+           (str "anything can go here"))]
+  (f)
+  :success)

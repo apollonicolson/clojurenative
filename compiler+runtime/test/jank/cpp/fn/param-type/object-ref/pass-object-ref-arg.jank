@@ -1,0 +1,3 @@
+(let* [f (cpp/fn jank.runtime.object_ref [jank.runtime.object_ref o]
+           o)]
+  (f (identity :success)))

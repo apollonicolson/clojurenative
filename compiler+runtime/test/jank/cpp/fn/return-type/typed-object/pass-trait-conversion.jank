@@ -1,0 +1,4 @@
+(let* [f (cpp/fn jank.runtime.obj.integer_ref []
+           7)]
+  (when (= 7 (f))
+    :success))

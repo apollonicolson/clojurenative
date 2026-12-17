@@ -1,0 +1,10 @@
+(cpp/raw "namespace jank::cpp::fn::param_type::native::fail_no_conversion
+          {
+            struct foo
+            { };
+          }")
+(let* [f (cpp/fn int [int i]
+           i)
+       foo (cpp/jank.cpp.fn.param_type.native.fail_no_conversion.foo)]
+  (f foo)
+  :success)

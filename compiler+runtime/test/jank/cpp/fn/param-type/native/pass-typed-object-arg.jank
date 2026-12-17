@@ -1,0 +1,4 @@
+(let* [f (cpp/fn int [(std.vector int) v]
+           (.size v))]
+  (when (= 3 (f [1 2 3]))
+    :success))

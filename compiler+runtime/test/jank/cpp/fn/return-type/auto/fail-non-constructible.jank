@@ -1,0 +1,19 @@
+(cpp/raw "namespace jank::cpp::fn::return_type::auto_::fail_non_constructible
+          {
+            struct foo
+            {
+              foo() = delete;
+              foo(foo const&) = delete;
+              foo(foo &&) = delete;
+              foo(int a)
+                : a{ a }
+              { }
+
+              int a{};
+            };
+          }")
+(let* [foo (cpp/jank.cpp.fn.return_type.auto_.fail_non_constructible.foo 42)
+       f (cpp/fn auto [(:& (:const jank.cpp.fn.return_type.auto_.fail_non_constructible.foo)) foo]
+           foo)]
+  (f foo)
+  :success)
