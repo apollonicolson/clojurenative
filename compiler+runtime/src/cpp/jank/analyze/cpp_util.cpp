@@ -2055,6 +2055,11 @@ namespace jank::analyze::cpp_util
                                            cppinterop::get_canonical_type(expected_type))
        || (is_untyped_object(expr_type) && is_untyped_object(expected_type)))
     {
+      /* We may have a type which is not copyable. */
+      if(!cpp_util::is_constructible(expected_type, expr_type))
+      {
+        return implicit_conversion_action::unknown;
+      }
       return implicit_conversion_action::none;
     }
 

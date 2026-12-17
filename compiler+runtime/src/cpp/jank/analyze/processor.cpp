@@ -4798,14 +4798,25 @@ namespace jank::analyze
     }
     auto list(full_list);
 
+    bool is_auto_return_type{};
     auto const return_type_obj(list->data.rest().first().unwrap());
-    auto const return_type_expr_res(analyze_type(return_type_obj, current_frame, fn_ctx));
-    if(return_type_expr_res.is_err())
+    if(auto const return_type_sym{ dyn_cast<obj::symbol>(return_type_obj) };
+       return_type_sym.is_some() && return_type_sym.to_string() == "auto")
     {
-      return return_type_expr_res.expect_err()->add_usage(read::parse::reparse_nth(list, 1));
+      is_auto_return_type = true;
     }
-    auto const return_type{ return_type_expr_res.expect_ok() };
-    auto const is_void_return_type{ cppinterop::is_void(return_type) };
+
+    cppinterop::clang_type return_type{};
+    if(!is_auto_return_type)
+    {
+      auto const return_type_expr_res(analyze_type(return_type_obj, current_frame, fn_ctx));
+      if(return_type_expr_res.is_err())
+      {
+        return return_type_expr_res.expect_err()->add_usage(read::parse::reparse_nth(list, 1));
+      }
+      return_type = return_type_expr_res.expect_ok();
+    }
+    auto const is_void_return_type{ !is_auto_return_type && cppinterop::is_void(return_type) };
 
     jtl::immutable_string name, unique_name;
     auto first_elem(list->data.rest().rest().first().unwrap());
@@ -4956,6 +4967,13 @@ namespace jank::analyze
     {
       auto const last_expression{ body_do->values.back() };
       auto const last_expression_type{ cpp_util::expression_type(last_expression) };
+
+      if(is_auto_return_type)
+      {
+        return_type = cppinterop::get_type_without_cv(
+          cppinterop::get_non_reference_type(last_expression_type));
+      }
+
       if(!cpp_util::is_constructible(return_type, last_expression_type))
       {
         auto const new_last_expression{ apply_implicit_conversion(last_expression,
@@ -4976,6 +4994,10 @@ namespace jank::analyze
         }
         body_do->values.back() = new_last_expression.expect_ok();
       }
+    }
+    else if(body_do->values.empty() && is_auto_return_type)
+    {
+      return_type = cppinterop::get_void_type();
     }
     else if(!is_void_return_type)
     {
