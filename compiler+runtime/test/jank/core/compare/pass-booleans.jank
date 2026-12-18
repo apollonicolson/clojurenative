@@ -1,0 +1,6 @@
+(assert (= 1 (compare true false)))
+(assert (= -1 (compare false true)))
+(assert (= 0 (compare true true)))
+(assert (= [false true] (sort [true false])))
+
+:success

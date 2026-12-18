@@ -55,14 +55,13 @@ namespace jank::runtime::obj
 
   i64 boolean::compare(object const &o) const
   {
-    return visit_number_like(
-      [this](auto const typed_o) -> i64 { return (typed_o->data < data) - (data < typed_o->data); },
-      [&]() -> i64 {
-        throw std::runtime_error{ util::format(
-          "Objects of type `{}` are not comparable to `boolean`.",
-          object_type_str(o.type)) };
-      },
-      runtime::detail::untagged(&o));
+    if(o.type != object_type::boolean)
+    {
+      throw std::runtime_error{ util::format(
+        "Objects of type `{}` are not comparable to `boolean`.",
+        object_type_str(o.type)) };
+    }
+    return compare(*expect_object<boolean>(runtime::detail::untagged(&o)));
   }
 
   i64 boolean::compare(boolean const &o) const
