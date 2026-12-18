@@ -103,7 +103,7 @@ namespace jank::runtime::obj
     f64 to_real() const override;
 
     /*** XXX: Everything here is immutable after initialization. ***/
-    i32 data{};
+    i64 data{};
   };
 
   struct real : object

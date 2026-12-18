@@ -124,7 +124,7 @@ namespace jank::runtime
               if(__builtin_sub_overflow(l_val, typed_r->data, &res))
               {
                 native_big_integer const l{ l_val };
-                return make_box<obj::big_integer>(l_val - typed_r->data);
+                return make_box<obj::big_integer>(l - typed_r->data);
               }
 
               return make_box(res);
@@ -325,6 +325,31 @@ namespace jank::runtime
       [](auto const typed_l, auto const r) -> object_ref {
         return visit_number_like(
           [](auto const typed_r, auto const &typed_l) -> object_ref {
+            using LD = std::decay_t<decltype(typed_l)>;
+            using RD = std::decay_t<decltype(typed_r->data)>;
+            constexpr bool l_big{ std::is_same_v<LD, native_big_integer> };
+            constexpr bool r_big{ std::is_same_v<RD, native_big_integer> };
+            if constexpr((std::is_integral_v<LD> || l_big) && (std::is_integral_v<RD> || r_big))
+            {
+              if(typed_r->data == 0)
+              {
+                throw make_box("Division by zero is not permitted.").erase();
+              }
+              if constexpr(l_big || r_big)
+              {
+                return make_box(native_big_integer{ typed_l } / native_big_integer{ typed_r->data })
+                  .erase();
+              }
+              else if(typed_r->data == -1)
+              {
+                return make_box(static_cast<i64>(0u - static_cast<u64>(typed_l))).erase();
+              }
+              else
+              {
+                return make_box(static_cast<i64>(typed_l) / static_cast<i64>(typed_r->data))
+                  .erase();
+              }
+            }
             auto const typed_l_data{ to_real(typed_l) };
             auto const typed_r_data{ to_real(typed_r->data) };
 #pragma clang diagnostic push

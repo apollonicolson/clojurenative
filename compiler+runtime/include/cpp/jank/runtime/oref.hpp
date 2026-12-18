@@ -277,7 +277,7 @@ namespace jank::runtime
     template <typename T>
     requires(jtl::is_same<T, obj::small_integer>)
     oref(oref<T> const &typed_data) noexcept
-      : data{ detail::tag<object *>(typed_data.data) }
+      : data{ detail::tag<object *>(typed_data.raw()) }
     {
     }
 
@@ -1926,7 +1926,7 @@ namespace jank::runtime
 
     oref<object> erase() const noexcept
     {
-      return detail::tag<object *>(data);
+      return detail::tag<object *>(raw());
     }
 
     bool is_some() const noexcept
@@ -2244,10 +2244,12 @@ namespace jank::runtime
 
     i32 raw() const
     {
-      return data;
+      return static_cast<i32>(data);
     }
 
-    i32 data{};
+    /* The value always fits in an i32, which is what the tag holds, but it is stored as an i64
+     * so that arithmetic on `->data` is done on longs, never on ints. */
+    i64 data{};
   };
 
   template <>

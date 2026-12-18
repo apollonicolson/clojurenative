@@ -58,6 +58,65 @@ namespace jank::runtime
         return jtl::type_name<T>();
       }
     }
+
+    /* +, - and * on two integers are long arithmetic that throws on overflow, as in
+     * clojure.lang.Numbers. Every other pairing uses the plain operator. */
+    template <typename L, typename R>
+    [[gnu::always_inline]]
+    inline auto add_values(L const &l, R const &r)
+    {
+      if constexpr(std::is_integral_v<L> && std::is_integral_v<R>)
+      {
+        i64 res{};
+        if(__builtin_add_overflow(l, r, &res))
+        {
+          throw make_box("integer overflow").erase();
+        }
+        return res;
+      }
+      else
+      {
+        return l + r;
+      }
+    }
+
+    template <typename L, typename R>
+    [[gnu::always_inline]]
+    inline auto sub_values(L const &l, R const &r)
+    {
+      if constexpr(std::is_integral_v<L> && std::is_integral_v<R>)
+      {
+        i64 res{};
+        if(__builtin_sub_overflow(l, r, &res))
+        {
+          throw make_box("integer overflow").erase();
+        }
+        return res;
+      }
+      else
+      {
+        return l - r;
+      }
+    }
+
+    template <typename L, typename R>
+    [[gnu::always_inline]]
+    inline auto mul_values(L const &l, R const &r)
+    {
+      if constexpr(std::is_integral_v<L> && std::is_integral_v<R>)
+      {
+        i64 res{};
+        if(__builtin_mul_overflow(l, r, &res))
+        {
+          throw make_box("integer overflow").erase();
+        }
+        return res;
+      }
+      else
+      {
+        return l * r;
+      }
+    }
   }
 
   /* Only for fixed integer sizes (i.e. integer and small_integer). */
@@ -83,7 +142,7 @@ namespace jank::runtime
         [](auto const typed_l, auto const r) -> object_ref {
           return visit_number_like(
             [](auto const typed_r, auto const typed_l) -> object_ref {
-              return make_box(typed_l->data + typed_r->data).erase();
+              return make_box(detail::add_values(typed_l->data, typed_r->data)).erase();
             },
             r,
             typed_l);
@@ -94,20 +153,20 @@ namespace jank::runtime
     else if constexpr(jtl::is_same<L, object_ref>)
     {
       return visit_number_like(
-        [](auto const typed_l, auto const r) { return make_box(typed_l->data + r->data).erase(); },
+        [](auto const typed_l, auto const r) { return make_box(detail::add_values(typed_l->data, r->data)).erase(); },
         l,
         r);
     }
     else if constexpr(jtl::is_same<R, object_ref>)
     {
       return visit_number_like(
-        [](auto const typed_r, auto const l) { return make_box(l->data + typed_r->data).erase(); },
+        [](auto const typed_r, auto const l) { return make_box(detail::add_values(l->data, typed_r->data)).erase(); },
         r,
         l);
     }
     else
     {
-      return l->data + r->data;
+      return detail::add_values(l->data, r->data);
     }
   }
 
@@ -126,17 +185,17 @@ namespace jank::runtime
     else if constexpr(jtl::is_same<R, object_ref>)
     {
       return visit_number_like(
-        [](auto const typed_r, L const l) { return make_box(l + typed_r->data).erase(); },
+        [](auto const typed_r, L const l) { return make_box(detail::add_values(l, typed_r->data)).erase(); },
         r,
         l);
     }
     else if constexpr(detail::typed_object<R>)
     {
-      return l + r->data;
+      return detail::add_values(l, r->data);
     }
     else
     {
-      return l + r;
+      return detail::add_values(l, r);
     }
   }
 
@@ -155,17 +214,17 @@ namespace jank::runtime
     else if constexpr(jtl::is_same<L, object_ref>)
     {
       return visit_number_like(
-        [](auto const typed_l, R const r) { return make_box(typed_l->data + r).erase(); },
+        [](auto const typed_l, R const r) { return make_box(detail::add_values(typed_l->data, r)).erase(); },
         l,
         r);
     }
     else if constexpr(detail::typed_object<L>)
     {
-      return l->data + r;
+      return detail::add_values(l->data, r);
     }
     else
     {
-      return l + r;
+      return detail::add_values(l, r);
     }
   }
 
@@ -174,7 +233,7 @@ namespace jank::runtime
   [[gnu::always_inline, gnu::flatten, gnu::hot]]
   auto add(L const l, R const r)
   {
-    return l + r;
+    return detail::add_values(l, r);
   }
 
   object_ref promoting_add(object_ref const l, object_ref const r);
@@ -197,7 +256,7 @@ namespace jank::runtime
         [](auto const typed_l, auto const r) -> object_ref {
           return visit_number_like(
             [](auto const typed_r, auto const typed_l) -> object_ref {
-              return make_box(typed_l->data - typed_r->data).erase();
+              return make_box(detail::sub_values(typed_l->data, typed_r->data)).erase();
             },
             r,
             typed_l);
@@ -208,20 +267,20 @@ namespace jank::runtime
     else if constexpr(jtl::is_same<L, object_ref>)
     {
       return visit_number_like(
-        [](auto const typed_l, auto const r) { return make_box(typed_l->data - r->data).erase(); },
+        [](auto const typed_l, auto const r) { return make_box(detail::sub_values(typed_l->data, r->data)).erase(); },
         l,
         r);
     }
     else if constexpr(jtl::is_same<R, object_ref>)
     {
       return visit_number_like(
-        [](auto const typed_r, auto const l) { return make_box(l->data - typed_r->data).erase(); },
+        [](auto const typed_r, auto const l) { return make_box(detail::sub_values(l->data, typed_r->data)).erase(); },
         r,
         l);
     }
     else
     {
-      return l->data - r->data;
+      return detail::sub_values(l->data, r->data);
     }
   }
 
@@ -240,17 +299,17 @@ namespace jank::runtime
     else if constexpr(jtl::is_same<R, object_ref>)
     {
       return visit_number_like(
-        [](auto const typed_r, L const l) { return make_box(l - typed_r->data).erase(); },
+        [](auto const typed_r, L const l) { return make_box(detail::sub_values(l, typed_r->data)).erase(); },
         r,
         l);
     }
     else if constexpr(detail::typed_object<R>)
     {
-      return l - r->data;
+      return detail::sub_values(l, r->data);
     }
     else
     {
-      return l - r;
+      return detail::sub_values(l, r);
     }
   }
 
@@ -269,17 +328,17 @@ namespace jank::runtime
     else if constexpr(jtl::is_same<L, object_ref>)
     {
       return visit_number_like(
-        [](auto const typed_l, R const r) { return make_box(typed_l->data - r).erase(); },
+        [](auto const typed_l, R const r) { return make_box(detail::sub_values(typed_l->data, r)).erase(); },
         l,
         r);
     }
     else if constexpr(detail::typed_object<L>)
     {
-      return l->data - r;
+      return detail::sub_values(l->data, r);
     }
     else
     {
-      return l - r;
+      return detail::sub_values(l, r);
     }
   }
 
@@ -288,7 +347,7 @@ namespace jank::runtime
   [[gnu::always_inline, gnu::flatten, gnu::hot]]
   auto sub(L const l, R const r)
   {
-    return l - r;
+    return detail::sub_values(l, r);
   }
 
   object_ref promoting_sub(object_ref const l, object_ref const r);
@@ -423,7 +482,7 @@ namespace jank::runtime
         [](auto const typed_l, auto const r) -> object_ref {
           return visit_number_like(
             [](auto const typed_r, auto const typed_l) -> object_ref {
-              return make_box(typed_l->data * typed_r->data).erase();
+              return make_box(detail::mul_values(typed_l->data, typed_r->data)).erase();
             },
             r,
             typed_l);
@@ -434,20 +493,20 @@ namespace jank::runtime
     else if constexpr(jtl::is_same<L, object_ref>)
     {
       return visit_number_like(
-        [](auto const typed_l, auto const r) { return make_box(typed_l->data * r->data).erase(); },
+        [](auto const typed_l, auto const r) { return make_box(detail::mul_values(typed_l->data, r->data)).erase(); },
         l,
         r);
     }
     else if constexpr(jtl::is_same<R, object_ref>)
     {
       return visit_number_like(
-        [](auto const typed_r, auto const l) { return make_box(l->data * typed_r->data).erase(); },
+        [](auto const typed_r, auto const l) { return make_box(detail::mul_values(l->data, typed_r->data)).erase(); },
         r,
         l);
     }
     else
     {
-      return l->data * r->data;
+      return detail::mul_values(l->data, r->data);
     }
   }
 
@@ -466,17 +525,17 @@ namespace jank::runtime
     else if constexpr(jtl::is_same<R, object_ref>)
     {
       return visit_number_like(
-        [](auto const typed_r, L const l) { return make_box(l * typed_r->data).erase(); },
+        [](auto const typed_r, L const l) { return make_box(detail::mul_values(l, typed_r->data)).erase(); },
         r,
         l);
     }
     else if constexpr(detail::typed_object<R>)
     {
-      return l * r->data;
+      return detail::mul_values(l, r->data);
     }
     else
     {
-      return l * r;
+      return detail::mul_values(l, r);
     }
   }
 
@@ -495,17 +554,17 @@ namespace jank::runtime
     if constexpr(jtl::is_same<L, object_ref>)
     {
       return visit_number_like(
-        [](auto const typed_l, R const r) { return make_box(typed_l->data * r).erase(); },
+        [](auto const typed_l, R const r) { return make_box(detail::mul_values(typed_l->data, r)).erase(); },
         l,
         r);
     }
     else if constexpr(detail::typed_object<L>)
     {
-      return l->data * r;
+      return detail::mul_values(l->data, r);
     }
     else
     {
-      return l * r;
+      return detail::mul_values(l, r);
     }
   }
 
@@ -514,7 +573,7 @@ namespace jank::runtime
   [[gnu::always_inline, gnu::flatten, gnu::hot]]
   auto mul(L const l, R const r)
   {
-    return l * r;
+    return detail::mul_values(l, r);
   }
 
   object_ref promoting_mul(object_ref const l, object_ref const r);

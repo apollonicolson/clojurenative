@@ -1,0 +1,30 @@
+(def max-long 9223372036854775807)
+(def min-long (- -9223372036854775807 1))
+
+(defn throws? [f]
+  (try
+    (f)
+    false
+    (catch cpp/jank.runtime.object_ref _
+      true)))
+
+(assert (= 1000000000000 (* 1000000 1000000)))
+(assert (= 4000000000 (+ 2000000000 2000000000)))
+(assert (= -4000000000 (- -2000000000 2000000000)))
+(assert (= 1000000000000 (let [a 1000000] (* a a))))
+(assert (= 2147483648 (inc 2147483647)))
+(assert (= -2147483649 (dec -2147483648)))
+(assert (= 2147483648 (- -2147483648)))
+(assert (= 2147483648 (* -1 -2147483648)))
+(assert (= 4611686014132420609 (* 2147483647 2147483647)))
+
+(assert (throws? #(+ max-long 1)))
+(assert (throws? #(- min-long 1)))
+(assert (throws? #(* max-long 2)))
+(assert (throws? #(* 4294967296 4294967296)))
+(assert (throws? #(inc max-long)))
+(assert (throws? #(dec min-long)))
+(assert (throws? #(- min-long)))
+(assert (throws? #(let [a max-long] (+ a 1))))
+
+:success
