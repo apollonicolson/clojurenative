@@ -45,6 +45,7 @@ option(jank_unity_build "Optimize translation unit compilation for the number of
 option(jank_debug_gc "Enable GC debug assertions" OFF)
 option(jank_profile_gc "Enable GC profiling (via massif or heaptrack)" OFF)
 option(jank_force_phase_2 "Force the linking of core libs into the jank binary" OFF)
+option(jank_system_cxx_runtime "On macOS, use the SDK libc++ and Apple's unwinder instead of the toolchain's" OFF)
 set(jank_sanitize "none" CACHE STRING "The type of Clang sanitization to use (or none)")
 set(jank_resource_dir
   "../lib/jank/${CMAKE_PROJECT_VERSION}"
@@ -320,6 +321,9 @@ list(APPEND jank_common_compiler_flags
   -DJANK_CLANG_MAJOR_VERSION="${CLANG_VERSION_MAJOR}"
   -DJANK_CLANG_RESOURCE_DIR="${clang_resource_dir}"
 )
+if(jank_system_cxx_runtime)
+  list(APPEND jank_common_compiler_flags -DJANK_SYSTEM_CXX_RUNTIME)
+endif()
 
 # Platform-specific filtering of system include paths for JIT flags
 # On macOS, filter out SDK paths that should come from -isysroot at JIT time
@@ -328,9 +332,10 @@ set(clang_jit_include_flags "${clang_system_include_flags}")
 if(APPLE)
   set(_filtered_jit_flags "")
   foreach(flag ${clang_system_include_flags})
-    # cljn-apple: also drop the clang resource include; -resource-dir supplies it after the
+    # With the system runtime, -resource-dir supplies the clang resource include after the
     # SDK libc++ headers, whereas an explicit -isystem would precede them.
-    if(NOT flag MATCHES "/SDKs/" AND NOT flag MATCHES "/lib/clang/")
+    if(NOT flag MATCHES "/SDKs/"
+       AND NOT (jank_system_cxx_runtime AND flag MATCHES "/lib/clang/"))
       list(APPEND _filtered_jit_flags "${flag}")
     endif()
   endforeach()

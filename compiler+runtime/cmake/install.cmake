@@ -158,11 +158,18 @@ if(jank_local_clang AND jank_install_local_clang)
   endfunction()
 
   if(APPLE)
+    set(jank_cxx_runtime_dylibs "")
+    if(NOT jank_system_cxx_runtime)
+      set(jank_cxx_runtime_dylibs
+        ${llvm_dir}/lib/libc++.dylib
+        ${llvm_dir}/lib/libc++abi.dylib
+        ${llvm_dir}/lib/libunwind.dylib)
+    endif()
     jank_install_dylib_chain(
       FILES
       ${llvm_dir}/lib/libLLVM.dylib
       ${llvm_dir}/lib/libclang-cpp.dylib
-      # cljn-apple: no libc++, libc++abi or libunwind; everything uses /usr/lib/libc++ and Apple's unwinder.
+      ${jank_cxx_runtime_dylibs}
       DESTINATION lib/jank/${PROJECT_VERSION}/lib
     )
   else()
