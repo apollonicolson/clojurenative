@@ -33,7 +33,7 @@ namespace jank::runtime::obj
   /* behavior::object_like */
   bool persistent_string_sequence::equal(object const &o) const
   {
-    return runtime::equal(o, str->data.begin() + index, str->data.end());
+    return runtime::sequence_equal(runtime::detail::untagged(this), runtime::detail::untagged(&o));
   }
 
   void persistent_string_sequence::to_string(jtl::string_builder &buff) const
@@ -71,7 +71,7 @@ namespace jank::runtime::obj
 
   uhash persistent_string_sequence::to_hash() const
   {
-    return hash::ordered(str->data.begin() + index, str->data.end());
+    return hash::ordered(runtime::detail::untagged(this));
   }
 
   /* behavior::countable */

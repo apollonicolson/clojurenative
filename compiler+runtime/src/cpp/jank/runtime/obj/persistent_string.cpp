@@ -1,3 +1,5 @@
+#include <jtl/utf8.hpp>
+
 #include <jank/runtime/obj/persistent_string.hpp>
 #include <jank/runtime/obj/persistent_string_sequence.hpp>
 #include <jank/runtime/rtti.hpp>
@@ -19,12 +21,14 @@ namespace jank::runtime::obj
   persistent_string::persistent_string(jtl::immutable_string const &d)
     : object{ obj_type, obj_behaviors }
     , data{ d }
+    , length{ jtl::code_point_count(data, data.size()) }
   {
   }
 
   persistent_string::persistent_string(jtl::immutable_string &&d)
     : object{ obj_type, obj_behaviors }
     , data{ std::move(d) }
+    , length{ jtl::code_point_count(data, data.size()) }
   {
   }
 
@@ -80,11 +84,12 @@ namespace jank::runtime::obj
     if(is_integral(key))
     {
       auto const i(to_i64(key));
-      if(i < 0 || data.size() <= static_cast<size_t>(i))
+      if(i < 0 || length <= static_cast<usize>(i))
       {
         return fallback;
       }
-      return make_box<character>(data[i]);
+      auto const b(byte_offset(i));
+      return make_box<character>(data.substr(b, jtl::next_char_size(data, b)));
     }
     else
     {
@@ -97,7 +102,7 @@ namespace jank::runtime::obj
     if(is_integral(key))
     {
       auto const i(to_i64(key));
-      return 0 <= i && static_cast<size_t>(i) < data.size();
+      return 0 <= i && static_cast<usize>(i) < length;
     }
     throw std::runtime_error{ util::format(
       "The `contains?` operation on a `persistent_string` requires an integer index, not a `{}`.",
@@ -109,13 +114,13 @@ namespace jank::runtime::obj
     if(is_integral(index))
     {
       auto const i(to_i64(index));
-      if(i < 0 || data.size() <= static_cast<size_t>(i))
+      if(i < 0 || length <= static_cast<usize>(i))
       {
         throw std::runtime_error{
           util::format("The index `{}` is out of bounds for this `persistent_string`.", i)
         };
       }
-      return make_box<character>(data[i]);
+      return get(index);
     }
     else
     {
@@ -132,7 +137,7 @@ namespace jank::runtime::obj
 
   jtl::string_result<persistent_string_ref> persistent_string::substring(i64 start) const
   {
-    return substring(start, static_cast<i64>(data.size()));
+    return substring(start, static_cast<i64>(length));
   }
 
   jtl::string_result<persistent_string_ref>
@@ -146,12 +151,13 @@ namespace jank::runtime::obj
     {
       return err(util::format("end index {} is less than start {}", end, start));
     }
-    else if(static_cast<size_t>(end) > data.size())
+    else if(static_cast<usize>(end) > length)
     {
-      return err(util::format("end index {} out of bounds for length {}", end, data.size()));
+      return err(util::format("end index {} out of bounds for length {}", end, length));
     }
 
-    return ok(make_box(data.substr(start, end - start)));
+    auto const b(byte_offset(start));
+    return ok(make_box(data.substr(b, byte_offset(end) - b)));
   }
 
   i64 persistent_string::first_index_of(object_ref const m) const
@@ -162,7 +168,7 @@ namespace jank::runtime::obj
     {
       return -1;
     }
-    return static_cast<i64>(found);
+    return static_cast<i64>(jtl::code_point_count(data, found));
   }
 
   i64 persistent_string::last_index_of(object_ref const m) const
@@ -173,12 +179,17 @@ namespace jank::runtime::obj
     {
       return -1;
     }
-    return static_cast<i64>(found);
+    return static_cast<i64>(jtl::code_point_count(data, found));
   }
 
   usize persistent_string::count() const
   {
-    return data.size();
+    return length;
+  }
+
+  usize persistent_string::byte_offset(i64 const code_point) const
+  {
+    return length == data.size() ? code_point : jtl::code_point_offset(data, code_point);
   }
 
   object_ref persistent_string::seq() const

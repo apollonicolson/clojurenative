@@ -1,4 +1,5 @@
 #include <cwchar>
+#include <algorithm>
 #include <utility>
 
 #include <jtl/utf8.hpp>
@@ -228,5 +229,22 @@ namespace jtl
   u32 combine_surrogate_pair(u16 const high, u16 const low)
   {
     return 0x10000 + ((static_cast<u32>(high) - 0xD800) * 0x400) + (static_cast<u32>(low) - 0xDC00);
+  }
+
+  size_type code_point_count(immutable_string const &s, size_type const bytes)
+  {
+    return std::count_if(s.begin(), s.begin() + bytes, [](char const c) {
+      return (static_cast<u8>(c) & 0xC0) != 0x80;
+    });
+  }
+
+  size_type code_point_offset(immutable_string const &s, size_type const code_points)
+  {
+    size_type i{};
+    for(size_type n{}; n < code_points && i < s.size(); ++n)
+    {
+      i += next_char_size(s, i);
+    }
+    return std::min(i, s.size());
   }
 }

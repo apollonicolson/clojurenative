@@ -258,14 +258,22 @@ namespace clojure::string_native
                jtl::immutable_string const &value,
                i64 const from_index)
   {
-    return static_cast<i64>(s.find(value, from_index));
+    auto const found(s.find(value, jtl::code_point_offset(s, std::max<i64>(from_index, 0))));
+    return found == jtl::immutable_string::npos ? -1
+                                                : static_cast<i64>(jtl::code_point_count(s, found));
   }
 
   i64 last_index_of(jtl::immutable_string const &s,
                     jtl::immutable_string const &value,
                     i64 const from_index)
   {
-    return static_cast<i64>(s.rfind(value, from_index));
+    if(from_index < 0)
+    {
+      return -1;
+    }
+    auto const found(s.rfind(value, jtl::code_point_offset(s, from_index)));
+    return found == jtl::immutable_string::npos ? -1
+                                                : static_cast<i64>(jtl::code_point_count(s, found));
   }
 
   static jtl::immutable_string::size_type triml_index(jtl::immutable_string const &s)

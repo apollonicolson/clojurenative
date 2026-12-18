@@ -68,7 +68,11 @@ namespace jank::runtime::obj
     object_ref seq() const override;
     object_ref fresh_seq() const override;
 
+    usize byte_offset(i64 code_point) const;
+
     /*** XXX: Everything here is immutable after initialization. ***/
     jtl::immutable_string data;
+    /* In code points, so equal to the size in bytes when the string is ASCII. */
+    usize length{};
   };
 }

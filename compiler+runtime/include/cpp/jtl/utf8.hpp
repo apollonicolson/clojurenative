@@ -42,4 +42,9 @@ namespace jtl
   u32 combine_surrogate_pair(u16 const high, u16 const low);
   immutable_string::size_type
   next_char_size(immutable_string const &s, immutable_string::size_type const i);
+  immutable_string::size_type
+  code_point_count(immutable_string const &s, immutable_string::size_type const bytes);
+  /* Clamped to the size of `s`. */
+  immutable_string::size_type
+  code_point_offset(immutable_string const &s, immutable_string::size_type const code_points);
 }
