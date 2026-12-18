@@ -1142,9 +1142,10 @@ namespace jank::read::lex
 
             /* Integers */
             errno = 0;
-            auto const parsed_int{ std::strtoll(file.data() + number_start, nullptr, radix)
-                                   * (found_beginning_negative ? -1 : 1) };
-            if(errno == ERANGE || found_N)
+            auto const magnitude{ std::strtoull(file.data() + number_start, nullptr, radix) };
+            if(errno == ERANGE || found_N
+               || magnitude > static_cast<u64>(std::numeric_limits<i64>::max())
+                   + (found_beginning_negative ? 1 : 0))
             {
               jtl::immutable_string_view const number_literal{ file.data() + number_start,
                                                                number_end - number_start };
@@ -1155,7 +1156,11 @@ namespace jank::read::lex
                 big_integer{ number_literal, radix, found_beginning_negative }
               });
             }
-            return ok(token{ token_start, pos, token_kind::integer, parsed_int });
+            return ok(
+              token{ token_start,
+                     pos,
+                     token_kind::integer,
+                     static_cast<i64>(found_beginning_negative ? 0 - magnitude : magnitude) });
           }
           /* XXX: Fall through to symbol starting with - */
         }

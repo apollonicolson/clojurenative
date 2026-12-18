@@ -147,6 +147,11 @@ namespace jank::codegen
           sb(o.to_real());
           return sb.release();
         }
+        if(auto const i{ dyn_cast<obj::integer>(o) };
+           i.is_some() && i->data == std::numeric_limits<i64>::min())
+        {
+          return "(-9223372036854775807ll - 1)";
+        }
         return o.to_code_string();
       }
 
@@ -278,7 +283,12 @@ namespace jank::codegen
           }
           else if constexpr(jtl::is_any_same<T, obj::integer, obj::small_integer>)
           {
-            if(!is_boxed)
+            if(!is_boxed && typed_o->data == std::numeric_limits<i64>::min())
+            {
+              /* C++ reads -9223372036854775808 as the negation of an unsigned literal. */
+              util::format_to(buffer, "(-9223372036854775807ll - 1)");
+            }
+            else if(!is_boxed)
             {
               util::format_to(buffer, "{}", typed_o->data);
             }
