@@ -8,7 +8,7 @@ not, you can still [build jank yourself](https://github.com/jank-lang/jank/blob/
 We have a binary jank package in brew, so installation is quick and easy.
 
 ```sh
-brew install jank-lang/jank/jank
+brew install clojurenative/clojurenative/clojurenative
 ```
 
 
@@ -16,10 +16,10 @@ To update jank, you can run the following.
 
 ```bash
 brew update
-brew reinstall jank-lang/jank/jank
+brew reinstall clojurenative/clojurenative/clojurenative
 ```
 
-If you'd like to install from source using brew, you can use `jank-lang/jank/jank-git` instead.
+If you'd like to install from source using brew, you can use `clojurenative/clojurenative/clojurenative-git` instead.
 
 > [!NOTE]
 > We don't yet have x86 binaries in the Homebrew package. If you'd like to help
