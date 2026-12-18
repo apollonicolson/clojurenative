@@ -1,0 +1,6 @@
+(cpp/raw "#include <sys/stat.h>
+long jank_stat_size() { struct stat s; return sizeof(s) > 0 ? 1 : 0; }")
+
+(assert (= 1 (cpp/jank_stat_size)))
+
+:success
