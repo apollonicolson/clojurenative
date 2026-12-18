@@ -191,7 +191,10 @@ namespace jank::jit
      * preferred libc++. We get around that by telling Clang to not add stdandard include paths
      * and we instead add our own. Outside of macOS, we don't use libc++, so this doesn't make
      * sense to have. */
-    if constexpr(jtl::current_platform == jtl::platform::macos_like)
+    /* cljn-apple: only when the toolchain ships its own libc++ headers. Otherwise the SDK's
+     * libc++ (found through -isysroot) is used, matching /usr/lib/libc++. */
+    if(jtl::current_platform == jtl::platform::macos_like
+       && std::filesystem::exists(clang_dir / "../include/c++/v1"))
     {
       args.emplace_back("-nostdinc++");
       args.emplace_back("-I");

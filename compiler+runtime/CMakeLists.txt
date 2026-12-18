@@ -328,7 +328,9 @@ set(clang_jit_include_flags "${clang_system_include_flags}")
 if(APPLE)
   set(_filtered_jit_flags "")
   foreach(flag ${clang_system_include_flags})
-    if(NOT flag MATCHES "/SDKs/")
+    # cljn-apple: also drop the clang resource include; -resource-dir supplies it after the
+    # SDK libc++ headers, whereas an explicit -isystem would precede them.
+    if(NOT flag MATCHES "/SDKs/" AND NOT flag MATCHES "/lib/clang/")
       list(APPEND _filtered_jit_flags "${flag}")
     endif()
   endforeach()

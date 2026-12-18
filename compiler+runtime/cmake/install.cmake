@@ -162,9 +162,7 @@ if(jank_local_clang AND jank_install_local_clang)
       FILES
       ${llvm_dir}/lib/libLLVM.dylib
       ${llvm_dir}/lib/libclang-cpp.dylib
-      ${llvm_dir}/lib/libc++.dylib
-      ${llvm_dir}/lib/libc++abi.dylib
-      ${llvm_dir}/lib/libunwind.dylib
+      # cljn-apple: no libc++, libc++abi or libunwind; everything uses /usr/lib/libc++ and Apple's unwinder.
       DESTINATION lib/jank/${PROJECT_VERSION}/lib
     )
   else()
