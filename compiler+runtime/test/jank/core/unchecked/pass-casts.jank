@@ -1,0 +1,29 @@
+(assert (= -1 (unchecked-long 18446744073709551615N)))
+(assert (= 9223372036854775807 (unchecked-long 1e300)))
+(assert (= (- -9223372036854775807 1) (unchecked-long -1e300)))
+(assert (= 0 (unchecked-long ##NaN)))
+(assert (= 2 (unchecked-long 2.9)))
+(assert (= -2 (unchecked-long -5/2)))
+(assert (= 97 (unchecked-long \a)))
+
+(assert (= -1 (unchecked-int 4294967295)))
+(assert (= 2147483647 (unchecked-int 1e10)))
+(assert (= -2147483648 (unchecked-int -1e10)))
+(assert (= 0 (unchecked-int 4294967296N)))
+
+(assert (= -1 (unchecked-short 65535)))
+(assert (= -32768 (unchecked-short 32768)))
+(assert (= -1 (unchecked-byte 255)))
+(assert (= -128 (unchecked-byte 128)))
+(assert (= -1 (unchecked-byte 1e10)))
+
+(assert (= \a (unchecked-char 97)))
+(assert (= \a (unchecked-char (+ 65536 97))))
+(assert (= \a (unchecked-char \a)))
+
+(assert (= 2.0 (unchecked-double 2)))
+(assert (= 0.5 (unchecked-double 1/2)))
+(assert (= 0.10000000149011612 (unchecked-float 0.1)))
+(assert (= ##Inf (unchecked-float 1e300)))
+
+:success

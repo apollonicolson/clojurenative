@@ -1835,9 +1835,10 @@
 (defn unchecked-inc-int
   "Returns a number one greater than x, an int.
   Note - uses a primitive operator subject to overflow."
+  {:inline (fn* [x]
+             (list 'cpp/jank.runtime.unchecked_int_inc x))}
   [x]
-  ;; (. clojure.lang.Numbers (unchecked_int_inc x))
-  (throw (ex-info "TODO: port unchecked-inc-int" {})))
+  (cpp/jank.runtime.unchecked_int_inc x))
 
 (defn unchecked-inc
   "Returns a number one greater than x, a long.
@@ -1850,86 +1851,98 @@
 (defn unchecked-dec-int
   "Returns a number one less than x, an int.
   Note - uses a primitive operator subject to overflow."
+  {:inline (fn* [x]
+             (list 'cpp/jank.runtime.unchecked_int_dec x))}
   [x]
-  ;; (. clojure.lang.Numbers (unchecked_int_dec x))
-  (throw (ex-info "TODO: port unchecked-dec-int" {})))
+  (cpp/jank.runtime.unchecked_int_dec x))
 
 (defn unchecked-dec
   "Returns a number one less than x, a long.
   Note - uses a primitive operator subject to overflow."
+  {:inline (fn* [x]
+             (list 'cpp/jank.runtime.unchecked_dec x))}
   [x]
-  ;; (. clojure.lang.Numbers (unchecked_dec x))
-  (throw (ex-info "TODO: port unchecked-dec" {})))
+  (cpp/jank.runtime.unchecked_dec x))
 
 (defn unchecked-negate-int
   "Returns the negation of x, an int.
   Note - uses a primitive operator subject to overflow."
+  {:inline (fn* [x]
+             (list 'cpp/jank.runtime.unchecked_int_negate x))}
   [x]
-  ;; (. clojure.lang.Numbers (unchecked_int_negate x))
-  (throw (ex-info "TODO: port unchecked-negate-int" {})))
+  (cpp/jank.runtime.unchecked_int_negate x))
 
 (defn unchecked-negate
   "Returns the negation of x, a long.
   Note - uses a primitive operator subject to overflow."
+  {:inline (fn* [x]
+             (list 'cpp/jank.runtime.unchecked_negate x))}
   [x]
-  ;; (. clojure.lang.Numbers (unchecked_minus x))
-  (throw (ex-info "TODO: port unchecked-negate" {})))
+  (cpp/jank.runtime.unchecked_negate x))
 
 (defn unchecked-add-int
   "Returns the sum of x and y, both int.
   Note - uses a primitive operator subject to overflow."
+  {:inline (fn* [x y]
+             (list 'cpp/jank.runtime.unchecked_int_add x y))}
   [x y]
-  ;; (. clojure.lang.Numbers (unchecked_int_add x y))
-  (throw (ex-info "TODO: port unchecked-add-int" {})))
+  (cpp/jank.runtime.unchecked_int_add x y))
 
 (defn unchecked-add
   "Returns the sum of x and y, both long.
   Note - uses a primitive operator subject to overflow."
+  {:inline (fn* [x y]
+             (list 'cpp/jank.runtime.unchecked_add x y))}
   [x y]
-  ;; (. clojure.lang.Numbers (unchecked_add x y))
-  (throw (ex-info "TODO: port unchecked-add" {})))
+  (cpp/jank.runtime.unchecked_add x y))
 
 (defn unchecked-subtract-int
   "Returns the difference of x and y, both int.
   Note - uses a primitive operator subject to overflow."
+  {:inline (fn* [x y]
+             (list 'cpp/jank.runtime.unchecked_int_sub x y))}
   [x y]
-  ;; (. clojure.lang.Numbers (unchecked_int_subtract x y))
-  (throw (ex-info "TODO: port unchecked-subtract-int" {})))
+  (cpp/jank.runtime.unchecked_int_sub x y))
 
 (defn unchecked-subtract
   "Returns the difference of x and y, both long.
   Note - uses a primitive operator subject to overflow."
+  {:inline (fn* [x y]
+             (list 'cpp/jank.runtime.unchecked_sub x y))}
   [x y]
-  ;; (. clojure.lang.Numbers (unchecked_minus x y))
-  (throw (ex-info "TODO: port unchecked-subtract" {})))
+  (cpp/jank.runtime.unchecked_sub x y))
 
 (defn unchecked-multiply-int
   "Returns the product of x and y, both int.
   Note - uses a primitive operator subject to overflow."
+  {:inline (fn* [x y]
+             (list 'cpp/jank.runtime.unchecked_int_mul x y))}
   [x y]
-  ;; (. clojure.lang.Numbers (unchecked_int_multiply x y))
-  (throw (ex-info "TODO: port unchecked-multiply-int" {})))
+  (cpp/jank.runtime.unchecked_int_mul x y))
 
 (defn unchecked-multiply
   "Returns the product of x and y, both long.
   Note - uses a primitive operator subject to overflow."
+  {:inline (fn* [x y]
+             (list 'cpp/jank.runtime.unchecked_mul x y))}
   [x y]
-  ;; (. clojure.lang.Numbers (unchecked_multiply x y))
-  (throw (ex-info "TODO: port unchecked-multiply" {})))
+  (cpp/jank.runtime.unchecked_mul x y))
 
 (defn unchecked-divide-int
   "Returns the division of x by y, both int.
   Note - uses a primitive operator subject to truncation."
+  {:inline (fn* [x y]
+             (list 'cpp/jank.runtime.unchecked_int_div x y))}
   [x y]
-  ;; (. clojure.lang.Numbers (unchecked_int_divide x y))
-  (throw (ex-info "TODO: port unchecked-divide-int"  {})))
+  (cpp/jank.runtime.unchecked_int_div x y))
 
 (defn unchecked-remainder-int
   "Returns the remainder of division of x by y, both int.
   Note - uses a primitive operator subject to truncation."
+  {:inline (fn* [x y]
+             (list 'cpp/jank.runtime.unchecked_int_rem x y))}
   [x y]
-  ;; (. clojure.lang.Numbers (unchecked_int_remainder x y))
-  (throw (ex-info "TODO: port unchecked-remainder-int"  {})))
+  (cpp/jank.runtime.unchecked_int_rem x y))
 
 (defn rationalize
   "returns the rational value of num"
@@ -5799,45 +5812,52 @@
 
 (defn unchecked-byte
   "Coerce to byte. Subject to rounding or truncation."
+  {:inline (fn* [x]
+             (list 'cpp/jank.runtime.unchecked_byte x))}
   [#_Number x]
-  ;; (clojure.lang.RT/uncheckedByteCast x)
-  (throw (ex-info "TODO: port unchecked-byte"  {})))
+  (cpp/jank.runtime.unchecked_byte x))
 
 (defn unchecked-short
   "Coerce to short. Subject to rounding or truncation."
+  {:inline (fn* [x]
+             (list 'cpp/jank.runtime.unchecked_short x))}
   [#_Number x]
-  ;; (clojure.lang.RT/uncheckedShortCast x)
-  (throw (ex-info "TODO: port unchecked-short"  {})))
+  (cpp/jank.runtime.unchecked_short x))
 
 (defn unchecked-char
   "Coerce to char. Subject to rounding or truncation."
+  {:inline (fn* [x]
+             (list 'cpp/jank.runtime.unchecked_char x))}
   [x]
-  ;; (. clojure.lang.RT (uncheckedCharCast x))
-  (throw (ex-info "TODO: port unchecked-char"  {})))
+  (cpp/jank.runtime.unchecked_char x))
 
 (defn unchecked-int
   "Coerce to int. Subject to rounding or truncation."
+  {:inline (fn* [x]
+             (list 'cpp/jank.runtime.unchecked_int x))}
   [#_Number x]
-  ;; (clojure.lang.RT/uncheckedIntCast x)
-  (throw (ex-info "TODO: port unchecked-int"  {})))
+  (cpp/jank.runtime.unchecked_int x))
 
 (defn unchecked-long
   "Coerce to long. Subject to rounding or truncation."
+  {:inline (fn* [x]
+             (list 'cpp/jank.runtime.unchecked_long x))}
   [#_Number x]
-  ;; (clojure.lang.RT/uncheckedLongCast x)
-  (throw (ex-info "TODO: port unchecked-long"  {})))
+  (cpp/jank.runtime.unchecked_long x))
 
 (defn unchecked-float
   "Coerce to float. Subject to rounding."
+  {:inline (fn* [x]
+             (list 'cpp/jank.runtime.unchecked_float x))}
   [#_Number x]
-  ;; (clojure.lang.RT/uncheckedFloatCast x)
-  (throw (ex-info "TODO: port unchecked-float"  {})))
+  (cpp/jank.runtime.unchecked_float x))
 
 (defn unchecked-double
   "Coerce to double. Subject to rounding."
+  {:inline (fn* [x]
+             (list 'cpp/jank.runtime.unchecked_double x))}
   [#_Number x]
-  ;; (clojure.lang.RT/uncheckedDoubleCast x)
-  (throw (ex-info "TODO: port unchecked-double"  {})))
+  (cpp/jank.runtime.unchecked_double x))
 
 (defn ratio?
   "Returns true if n is a Ratio"

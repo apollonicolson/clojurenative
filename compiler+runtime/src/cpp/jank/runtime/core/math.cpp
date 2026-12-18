@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <random>
 
 #include <jank/runtime/core/math.hpp>
@@ -345,11 +346,213 @@ namespace jank::runtime
       r);
   }
 
+  /* The unchecked ops follow clojure.lang.Numbers: fixed integers wrap at 64 bits (computed
+   * through u64, since signed overflow is UB), everything else uses the ordinary op. */
   object_ref unchecked_inc(object_ref const l)
   {
+    if(is_integer(l))
+    {
+      return make_box(static_cast<i64>(static_cast<u64>(to_i64(l)) + 1u));
+    }
+    return add(l, 1ll);
+  }
+
+  object_ref unchecked_dec(object_ref const l)
+  {
+    if(is_integer(l))
+    {
+      return make_box(static_cast<i64>(static_cast<u64>(to_i64(l)) - 1u));
+    }
+    return sub(l, 1ll);
+  }
+
+  object_ref unchecked_negate(object_ref const l)
+  {
+    if(is_integer(l))
+    {
+      return make_box(static_cast<i64>(0u - static_cast<u64>(to_i64(l))));
+    }
+    return mul(l, -1ll);
+  }
+
+  object_ref unchecked_add(object_ref const l, object_ref const r)
+  {
+    if(is_integer(l) && is_integer(r))
+    {
+      return make_box(static_cast<i64>(static_cast<u64>(to_i64(l)) + static_cast<u64>(to_i64(r))));
+    }
+    return add(l, r);
+  }
+
+  object_ref unchecked_sub(object_ref const l, object_ref const r)
+  {
+    if(is_integer(l) && is_integer(r))
+    {
+      return make_box(static_cast<i64>(static_cast<u64>(to_i64(l)) - static_cast<u64>(to_i64(r))));
+    }
+    return sub(l, r);
+  }
+
+  object_ref unchecked_mul(object_ref const l, object_ref const r)
+  {
+    if(is_integer(l) && is_integer(r))
+    {
+      return make_box(static_cast<i64>(static_cast<u64>(to_i64(l)) * static_cast<u64>(to_i64(r))));
+    }
+    return mul(l, r);
+  }
+
+  /* RT.intCast(Object): truncate, then throw when outside the int range. */
+  static i32 int_arg(object_ref const o)
+  {
+    auto const l{ is_real(o) ? unchecked_long(o) : to_int(o) };
+    if(l < std::numeric_limits<i32>::min() || l > std::numeric_limits<i32>::max())
+    {
+      throw std::runtime_error{ util::format("Value out of range for int: {}", o.to_code_string()) };
+    }
+    return static_cast<i32>(l);
+  }
+
+  i64 unchecked_int_inc(object_ref const l)
+  {
+    return static_cast<i32>(static_cast<u32>(int_arg(l)) + 1u);
+  }
+
+  i64 unchecked_int_dec(object_ref const l)
+  {
+    return static_cast<i32>(static_cast<u32>(int_arg(l)) - 1u);
+  }
+
+  i64 unchecked_int_negate(object_ref const l)
+  {
+    return static_cast<i32>(0u - static_cast<u32>(int_arg(l)));
+  }
+
+  i64 unchecked_int_add(object_ref const l, object_ref const r)
+  {
+    return static_cast<i32>(static_cast<u32>(int_arg(l)) + static_cast<u32>(int_arg(r)));
+  }
+
+  i64 unchecked_int_sub(object_ref const l, object_ref const r)
+  {
+    return static_cast<i32>(static_cast<u32>(int_arg(l)) - static_cast<u32>(int_arg(r)));
+  }
+
+  i64 unchecked_int_mul(object_ref const l, object_ref const r)
+  {
+    return static_cast<i32>(static_cast<u32>(int_arg(l)) * static_cast<u32>(int_arg(r)));
+  }
+
+  i64 unchecked_int_div(object_ref const l, object_ref const r)
+  {
+    i64 const d{ int_arg(r) };
+    if(d == 0)
+    {
+      throw std::runtime_error{ "Division by zero is not permitted." };
+    }
+    return static_cast<i32>(int_arg(l) / d);
+  }
+
+  i64 unchecked_int_rem(object_ref const l, object_ref const r)
+  {
+    i64 const d{ int_arg(r) };
+    if(d == 0)
+    {
+      throw std::runtime_error{ "Division by zero is not permitted." };
+    }
+    return static_cast<i32>(int_arg(l) % d);
+  }
+
+  /* Number.longValue(): integral values keep their low 64 bits, reals truncate and saturate. */
+  i64 unchecked_long(object_ref const o)
+  {
     return visit_number_like(
-      [](auto const typed_l) -> object_ref { return make_box(typed_l->data + 1ll); },
-      l);
+      [](auto const typed_o) -> i64 {
+        using T = typename decltype(typed_o)::value_type;
+
+        if constexpr(jtl::is_any_same<T, obj::integer, obj::small_integer>)
+        {
+          return typed_o->data;
+        }
+        else if constexpr(jtl::is_any_same<T, obj::real, obj::small_real>)
+        {
+          if(std::isnan(typed_o->data))
+          {
+            return 0;
+          }
+          if(typed_o->data >= 0x1p63)
+          {
+            return std::numeric_limits<i64>::max();
+          }
+          return typed_o->data < -0x1p63 ? std::numeric_limits<i64>::min()
+                                         : static_cast<i64>(typed_o->data);
+        }
+        else
+        {
+          native_big_integer v;
+          if constexpr(jtl::is_same<T, obj::big_integer>)
+          {
+            v = typed_o->data;
+          }
+          else if constexpr(jtl::is_same<T, obj::ratio>)
+          {
+            v = typed_o->data.numerator / typed_o->data.denominator;
+          }
+          else
+          {
+            v = typed_o->data.template convert_to<native_big_integer>();
+          }
+          native_big_integer const m{ native_big_integer{ 1 } << 64 };
+          v %= m;
+          if(v < 0)
+          {
+            v += m;
+          }
+          return static_cast<i64>(v.template convert_to<u64>());
+        }
+      },
+      [=]() -> i64 { return to_int(o); },
+      o);
+  }
+
+  /* Number.intValue(): like longValue, but reals saturate at the int range. */
+  i64 unchecked_int(object_ref const o)
+  {
+    if(is_real(o))
+    {
+      auto const d{ to_f64(o) };
+      return std::isnan(d) ? 0 : static_cast<i32>(std::clamp(d, -0x1p31, 0x1p31 - 1));
+    }
+    return static_cast<i32>(unchecked_long(o));
+  }
+
+  i64 unchecked_short(object_ref const o)
+  {
+    return static_cast<i16>(unchecked_int(o));
+  }
+
+  i64 unchecked_byte(object_ref const o)
+  {
+    return static_cast<i8>(unchecked_int(o));
+  }
+
+  obj::character_ref unchecked_char(object_ref const o)
+  {
+    if(o.get_type() == object_type::character)
+    {
+      return expect_object<obj::character>(o);
+    }
+    return make_box<obj::character>(static_cast<i64>(static_cast<u16>(unchecked_long(o))));
+  }
+
+  f64 unchecked_double(object_ref const o)
+  {
+    return to_real(o);
+  }
+
+  f64 unchecked_float(object_ref const o)
+  {
+    return static_cast<f32>(to_real(o));
   }
 
   object_ref promoting_inc(object_ref const l)

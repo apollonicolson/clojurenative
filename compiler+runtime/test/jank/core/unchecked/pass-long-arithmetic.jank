@@ -1,0 +1,24 @@
+(def max-long 9223372036854775807)
+(def min-long (- -9223372036854775807 1))
+
+(assert (= min-long (unchecked-inc max-long)))
+(assert (= max-long (unchecked-dec min-long)))
+(assert (= min-long (unchecked-negate min-long)))
+(assert (= min-long (unchecked-add max-long 1)))
+(assert (= -2 (unchecked-add max-long max-long)))
+(assert (= max-long (unchecked-subtract min-long 1)))
+(assert (= -2 (unchecked-multiply max-long 2)))
+(assert (= 0 (unchecked-multiply min-long 2)))
+(assert (= 42 (unchecked-add 40 2)))
+
+(let [f unchecked-add]
+  (assert (= min-long (f max-long 1))))
+
+(assert (= 2.5 (unchecked-add 1.5 1)))
+(assert (= 0.5 (unchecked-inc -0.5)))
+(assert (= -1.5 (unchecked-dec -0.5)))
+(assert (= -1.5 (unchecked-negate 1.5)))
+(assert (= 3.0 (unchecked-multiply 1.5 2)))
+(assert (= 1 (unchecked-add 1/2 1/2)))
+
+:success

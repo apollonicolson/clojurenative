@@ -1,0 +1,21 @@
+(def max-int 2147483647)
+(def min-int -2147483648)
+
+(assert (= min-int (unchecked-inc-int max-int)))
+(assert (= max-int (unchecked-dec-int min-int)))
+(assert (= min-int (unchecked-negate-int min-int)))
+(assert (= min-int (unchecked-add-int max-int 1)))
+(assert (= max-int (unchecked-subtract-int min-int 1)))
+(assert (= -2 (unchecked-multiply-int max-int 2)))
+(assert (= min-int (unchecked-divide-int min-int -1)))
+(assert (= -3 (unchecked-divide-int -7 2)))
+(assert (= 0 (unchecked-remainder-int min-int -1)))
+(assert (= -1 (unchecked-remainder-int -7 2)))
+(assert (= 2 (unchecked-add-int 1.9 1)))
+
+(assert (= :thrown (try (unchecked-add-int 2147483648 0)
+                        (catch cpp/std.runtime_error _ :thrown))))
+(assert (= :thrown (try (unchecked-divide-int 1 0)
+                        (catch cpp/std.runtime_error _ :thrown))))
+
+:success

@@ -1178,6 +1178,26 @@ namespace jank::runtime
   object_ref rem(object_ref const l, object_ref const r);
   object_ref quot(object_ref const l, object_ref const r);
   object_ref unchecked_inc(object_ref const l);
+  object_ref unchecked_dec(object_ref const l);
+  object_ref unchecked_negate(object_ref const l);
+  object_ref unchecked_add(object_ref const l, object_ref const r);
+  object_ref unchecked_sub(object_ref const l, object_ref const r);
+  object_ref unchecked_mul(object_ref const l, object_ref const r);
+  i64 unchecked_int_inc(object_ref const l);
+  i64 unchecked_int_dec(object_ref const l);
+  i64 unchecked_int_negate(object_ref const l);
+  i64 unchecked_int_add(object_ref const l, object_ref const r);
+  i64 unchecked_int_sub(object_ref const l, object_ref const r);
+  i64 unchecked_int_mul(object_ref const l, object_ref const r);
+  i64 unchecked_int_div(object_ref const l, object_ref const r);
+  i64 unchecked_int_rem(object_ref const l, object_ref const r);
+  i64 unchecked_long(object_ref const o);
+  i64 unchecked_int(object_ref const o);
+  i64 unchecked_short(object_ref const o);
+  i64 unchecked_byte(object_ref const o);
+  obj::character_ref unchecked_char(object_ref const o);
+  f64 unchecked_double(object_ref const o);
+  f64 unchecked_float(object_ref const o);
   object_ref promoting_inc(object_ref const l);
   object_ref promoting_dec(object_ref const l);
 
