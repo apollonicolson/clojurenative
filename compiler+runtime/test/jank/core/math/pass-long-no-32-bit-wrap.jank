@@ -4,4 +4,10 @@
 (let [a 1000000]
   (assert (= 1000000000000 (* a a))))
 
+(assert (try
+          (+ 9223372036854775807 1)
+          false
+          (catch :default _
+            true)))
+
 :success
