@@ -1,0 +1,8 @@
+(def s "aé😀")
+(assert (= 3 (count s)))
+(assert (= (count s) (count (seq s))))
+(assert (= \é (nth s 1)))
+(assert (= "é" (subs s 1 2)))
+(assert (= "😀" (subs s 2)))
+
+:success
