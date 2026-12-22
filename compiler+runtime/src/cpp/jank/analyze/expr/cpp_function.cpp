@@ -1,0 +1,67 @@
+#include <jank/analyze/expr/cpp_function.hpp>
+#include <jank/detail/to_runtime_data.hpp>
+#include <jank/analyze/local_frame.hpp>
+
+namespace jank::analyze::expr
+{
+  using namespace jank::runtime;
+
+  cpp_function::cpp_function(expression_position const position,
+                             local_frame_ptr const frame,
+                             bool const needs_box,
+                             object_ref const form)
+    : expression{ expr_kind, position, frame, needs_box, form }
+  {
+  }
+
+  cpp_function::cpp_function(expression_position const position,
+                             local_frame_ptr const frame,
+                             bool const needs_box,
+                             object_ref const form,
+                             native_vector<function_arity> &&arities,
+                             jtl::ptr<void> const type)
+    : expression{ expr_kind, position, frame, needs_box, form }
+    , arities{ jtl::move(arities) }
+    , type{ type }
+  {
+  }
+
+  native_unordered_map<obj::symbol_ref, analyze::local_binding_ptr> cpp_function::captures() const
+  {
+    native_unordered_map<obj::symbol_ref, analyze::local_binding_ptr> ret;
+    for(auto const &arity : arities)
+    {
+      for(auto const &capture : arity.frame->captures)
+      {
+        ret.emplace(capture.first, &capture.second.binding);
+      }
+    }
+    return ret;
+  }
+
+  object_ref cpp_function::to_runtime_data() const
+  {
+    auto arity_maps(make_box<obj::persistent_vector>());
+    for(auto const &e : arities)
+    {
+      arity_maps = arity_maps->conj(e.to_runtime_data());
+    }
+
+    return merge(expression::to_runtime_data(),
+                 obj::persistent_array_map::create_unique(make_box("arities"), arity_maps));
+  }
+
+  void cpp_function::walk(std::function<void(jtl::ref<expression>)> const &f)
+  {
+    for(auto const &arity : arities)
+    {
+      f(arity.body);
+    }
+    expression::walk(f);
+  }
+
+  jtl::ptr<void> cpp_function::get_type() const
+  {
+    return type;
+  }
+}

@@ -1,0 +1,10 @@
+(cpp/raw "namespace jank::cpp::fn::param_type::typed_object::fail_no_conversion
+          {
+            struct foo
+            { };
+          }")
+(let* [f (cpp/fn jank.runtime.object_ref [jank.runtime.obj.integer_ref o]
+           o)
+       foo (cpp/jank.cpp.fn.param_type.typed_object.fail_no_conversion.foo)]
+  (f foo)
+  :success)

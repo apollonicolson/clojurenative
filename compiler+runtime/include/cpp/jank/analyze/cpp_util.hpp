@@ -152,6 +152,7 @@ namespace jank::analyze::cpp_util
     }
   }
 
-  implicit_conversion_action
-  determine_implicit_conversion(jtl::ptr<void> expr_type, jtl::ptr<void> const expected_type);
+  implicit_conversion_action determine_implicit_conversion(jtl::ptr<void> expr_type,
+                                                           jtl::ptr<void> const expected_type,
+                                                           bool for_pointer = false);
 }

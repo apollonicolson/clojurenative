@@ -99,6 +99,7 @@ namespace jank::analyze
     jtl::result<expr::function_arity, error_ref>
     analyze_fn_arity(runtime::obj::persistent_list_ref const,
                      jtl::immutable_string const &name,
+                     jtl::immutable_string const &unique_name,
                      local_frame_ptr);
     expression_result analyze_let(runtime::obj::persistent_list_ref const,
                                   local_frame_ptr,
@@ -222,6 +223,11 @@ namespace jank::analyze
                                          expression_position,
                                          jtl::option<expr::function_context_ref> const &,
                                          bool needs_box);
+    expression_result analyze_cpp_fn(runtime::obj::persistent_list_ref const,
+                                     local_frame_ptr,
+                                     expression_position,
+                                     jtl::option<expr::function_context_ref> const &,
+                                     bool needs_box);
     expression_result analyze_cpp_member_access(runtime::obj::persistent_list_ref const,
                                                 expr::cpp_value_ref,
                                                 local_frame_ptr,

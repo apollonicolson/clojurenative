@@ -1,0 +1,6 @@
+(let* [a 0
+       f (cpp/fn int [(:& int) i]
+           (cpp/= i 7))]
+  (f a)
+  (when (= 7 a)
+    :success))

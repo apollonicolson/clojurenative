@@ -1,0 +1,3 @@
+(let* [f (cpp/fn jank.runtime.obj.integer_ref []
+           :success)]
+  (f))

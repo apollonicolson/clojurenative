@@ -1,0 +1,4 @@
+(let* [f (cpp/fn int [float o]
+           o)]
+  (when (= 8 (f 8.675309))
+    :success))

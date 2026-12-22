@@ -1,0 +1,16 @@
+(cpp/raw "namespace jank::cpp::call::global::pass_pointer_to_non_copyable_value
+          {
+            struct foo
+            {
+              foo() = default;
+              foo(foo const&) = delete;
+              int a{ 42 };
+            };
+
+            int get_a(foo const *f)
+            { return f->a; }
+          }")
+(let* [foo (cpp/new cpp/jank.cpp.call.global.pass_pointer_to_non_copyable_value.foo)
+       a (cpp/jank.cpp.call.global.pass_pointer_to_non_copyable_value.get_a foo)]
+  (if (= 42 a)
+    :success))

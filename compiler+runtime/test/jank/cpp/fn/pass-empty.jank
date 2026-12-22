@@ -1,0 +1,3 @@
+(assert (= nil ((cpp/fn void []))))
+
+:success
