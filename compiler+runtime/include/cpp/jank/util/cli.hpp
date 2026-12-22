@@ -157,6 +157,7 @@ namespace jank::util::cli
 
     /* Repl command. */
     u16 repl_port{};
+    jtl::immutable_string repl_address{ "127.0.0.1" };
 
     /* Error reporting. */
     u8 max_error_candidates{ 3 };
