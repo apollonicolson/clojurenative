@@ -2032,8 +2032,9 @@ namespace jank::analyze::cpp_util
    * out ourselves. The benefit, though, is that we're not checking *if* two types are compatible.
    * We're checking *how* they're compatible. In other words, we're checking what we need to
    * do in order to make them compatible, with the knowledge that there's something we can do. */
-  implicit_conversion_action
-  determine_implicit_conversion(jtl::ptr<void> expr_type, jtl::ptr<void> const expected_type)
+  implicit_conversion_action determine_implicit_conversion(jtl::ptr<void> expr_type,
+                                                           jtl::ptr<void> const expected_type,
+                                                           bool const for_pointer)
   {
     //util::println("determine_implicit_conversion expr type {} (canon {}), expected type {} (canon "
     //              "{}), underlying "
@@ -2055,6 +2056,11 @@ namespace jank::analyze::cpp_util
                                            cppinterop::get_canonical_type(expected_type))
        || (is_untyped_object(expr_type) && is_untyped_object(expected_type)))
     {
+      /* We may have a type which is not copyable. */
+      if(!for_pointer && !cpp_util::is_constructible(expected_type, expr_type))
+      {
+        return implicit_conversion_action::unknown;
+      }
       return implicit_conversion_action::none;
     }
 
@@ -2068,17 +2074,28 @@ namespace jank::analyze::cpp_util
       return implicit_conversion_action::from_object;
     }
 
+    /* Typed objects need to be handled specially, since they are generally not compatible
+     * with each other. Only if we can construct one from the other can we do anything. */
+    if(is_typed_object_ref(expected_type) && is_typed_object_ref(expr_type))
+    {
+      if(is_constructible(expected_type, expr_type))
+      {
+        return implicit_conversion_action::none;
+      }
+      return implicit_conversion_action::unknown;
+    }
+
     /* We can only allow an `into_object` action under these conditions, assuming the
-      * value type is trait convertible:
-      *
-      * 1. The expected type is a type-erased object
-      * 2. The value type is integral
-      * 3. The expected type is a typed object and we do a `can_box_as` check
-      *
-      * The second case is an edge case built around the third case, since the `can_box_as`
-      * check will fail for integral types since the `into_object` function on the integral
-      * trait will return an `object_ref` rather then a typed object. This is because it might
-      * be a `small_integer` or an `integer` and we can only know at runtime. */
+     * value type is trait convertible:
+     *
+     * 1. The expected type is a type-erased object
+     * 2. The value type is integral
+     * 3. The expected type is a typed object and we do a `can_box_as` check
+     *
+     * The second case is an edge case built around the third case, since the `can_box_as`
+     * check will fail for integral types since the `into_object` function on the integral
+     * trait will return an `object_ref` rather then a typed object. This is because it might
+     * be a `small_integer` or an `integer` and we can only know at runtime. */
     if((is_any_object(expected_type) && is_trait_convertible(expr_type))
        && (!is_typed_object_ref(expected_type) || is_any_object(expr_type)
            || (cppinterop::is_integral(expr_type) && !is_bool(expr_type)
@@ -2125,7 +2142,9 @@ namespace jank::analyze::cpp_util
         return implicit_conversion_action::none;
       }
 
-      auto const res{ determine_implicit_conversion(expr_pointee_type, expected_pointee_type) };
+      auto const res{
+        determine_implicit_conversion(expr_pointee_type, expected_pointee_type, true)
+      };
       switch(res)
       {
         case implicit_conversion_action::none:

@@ -1,3 +1,6 @@
+(ns main)
+
 (cpp/raw "extern \"C\" void foo();")
 
-(cpp/foo)
+(defn -main [& args]
+  (cpp/foo))

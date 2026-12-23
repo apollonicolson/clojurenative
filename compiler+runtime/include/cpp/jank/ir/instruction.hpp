@@ -25,6 +25,7 @@ namespace jank::analyze
     using cpp_unbox_ref = jtl::ref<struct cpp_unbox>;
     using cpp_new_ref = jtl::ref<struct cpp_new>;
     using cpp_delete_ref = jtl::ref<struct cpp_delete>;
+    using cpp_function_ref = jtl::ref<struct cpp_function>;
   }
 }
 
@@ -67,6 +68,7 @@ namespace jank::ir
     finally,
     throw_,
     ret,
+    ret_void,
     cpp_scope_open,
     cpp_scope_close,
     cpp_raw,
@@ -84,6 +86,7 @@ namespace jank::ir
     cpp_unbox,
     cpp_new,
     cpp_delete,
+    cpp_function,
   };
 
   struct instruction
@@ -642,6 +645,17 @@ namespace jank::ir
 
     using ret_ref = jtl::ref<ret>;
 
+    /* Ret is a terminator. Nothing may follow it, in the same block. */
+    struct ret_void : instruction
+    {
+      ret_void(identifier const &name, read::source const &location);
+
+      bool is_terminator() const override;
+      void print(jtl::string_builder &sb, usize indent) const override;
+    };
+
+    using ret_void_ref = jtl::ref<ret_void>;
+
     struct cpp_scope_open : instruction
     {
       cpp_scope_open(identifier const &name, read::source const &location);
@@ -889,5 +903,20 @@ namespace jank::ir
     };
 
     using cpp_delete_ref = jtl::ref<cpp_delete>;
+
+    struct cpp_function : instruction
+    {
+      cpp_function(identifier const &name,
+                   read::source const &location,
+                   identifier const &arity,
+                   analyze::expr::cpp_function_ref const expr);
+
+      void print(jtl::string_builder &sb, usize) const override;
+
+      identifier arity;
+      analyze::expr::cpp_function_ref expr;
+    };
+
+    using cpp_function_ref = jtl::ref<cpp_function>;
   }
 }

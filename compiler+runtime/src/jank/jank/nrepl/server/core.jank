@@ -124,7 +124,7 @@ namespace jank::util
         ;; Certain nREPL clients, such as Calva, depend on this exact string
         ;; format to assist with setting up a REPL via jack-in.
         (println "nREPL server started on port" (str (.get_port server))
-                 "on host 127.0.0.1 -" (.get_endpoint server))
+                 "on host" (.get_address server) "-" (.get_endpoint server))
         (deliver *ready? nil)
         (while true
           (let [client* (accept server*)]
@@ -148,3 +148,4 @@ namespace jank::util
   [& args]
   (future (apply -main args))
   *ready?)
+

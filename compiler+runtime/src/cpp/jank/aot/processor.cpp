@@ -375,7 +375,9 @@ int main(int argc, const char** argv)
 
     /* Resolve the libs first, since jank supports its own `-l:foo` syntax (to force
      * static lib selection) which Clang doesn't understand. Once resolved, static libs
-     * are passed to Clang as paths, while dynamic libs keep the usual `-l<name>` form. */
+     * are passed to Clang as paths, while dynamic libs keep the usual `-l<name>` form.
+     * However, if the dynamic lib is a path, rather than a name, we also drop the -l for
+     * it, since that's not supported by `ld`. */
     auto const resolved_libs{ jit::processor::resolve_libs(util::cli::opts.libs) };
     if(resolved_libs.is_err())
     {
@@ -387,7 +389,7 @@ int main(int argc, const char** argv)
       auto const &resolved{ resolved_libs.expect_ok() };
       for(usize i{}; i < resolved.size(); ++i)
       {
-        if(resolved[i].is_static)
+        if(resolved[i].is_static || resolved[i].lib.contains('/'))
         {
           linker_args.push_back(strdup(resolved[i].lib.c_str()));
         }

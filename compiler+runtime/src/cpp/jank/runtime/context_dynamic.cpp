@@ -105,7 +105,8 @@ namespace jank::runtime
       auto const expr(analyze::pass::optimize(
         an_prc.analyze(form, analyze::expression_position::statement).expect_ok()));
       auto const fn{ static_box_cast<analyze::expr::function>(expr) };
-      fn->unique_name = name;
+      fn->arities.at(0).fn_ctx->name = name;
+      fn->arities.at(0).fn_ctx->unique_name = name;
       auto const mod{ ir::create(fn, module, codegen::compilation_target::module) };
 
       auto const generated{ codegen::gen_cpp(mod) };

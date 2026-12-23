@@ -33,22 +33,42 @@
 (when (= os :windows)
   (def mingw-import-lib "libfoo.dll.a"))
 
-(defn jank [link-dir lib]
-  (let [command (str "jank "
-                     (when link-dir
-                       (str "-L " link-dir))
-                     " -l" lib " run src/main.jank")]
-    ;(println command)
+(def exe-output (cond-> "test"
+                  (= os :windows) (str ".exe")))
+
+(defn run-jank [link-dir lib]
+  (let [command (format "jank --module-path src %s -l%s run-main main"
+                        (if link-dir
+                          (str "-L " link-dir)
+                          "")
+                        lib)]
     (:out (proc/sh {:err :out} command))))
 
+(defn compile-and-run-jank [link-dir lib]
+  (let [command (format "jank --module-path src %s -l%s compile main --name %s"
+                              (if link-dir
+                                (str "-L " link-dir)
+                                "")
+                              lib
+                              exe-output)
+        compile-res (:out (proc/sh {:err :out} command))
+        compile-run-res (:out (proc/sh {:err :out} (str "target/" exe-output)))]
+    (str compile-res "\n" compile-run-res)))
+
 (defn is-dynamic? [link-dir lib]
-  (is (str/includes? (jank link-dir lib) "loaded dynamic lib")))
+  (is (str/includes? (run-jank link-dir lib) "loaded dynamic lib"))
+  (when-not (= os :windows)
+    (is (str/includes? (compile-and-run-jank link-dir lib) "loaded dynamic lib"))))
 
 (defn is-static? [link-dir lib]
-  (is (str/includes? (jank link-dir lib) "loaded static lib")))
+  (is (str/includes? (run-jank link-dir lib) "loaded static lib"))
+  (when-not (= os :windows)
+    (is (str/includes? (compile-and-run-jank link-dir lib) "loaded static lib"))))
 
 (defn is-failure? [link-dir lib]
-  (is (str/includes? (jank link-dir lib) "Failed to find")))
+  (is (str/includes? (run-jank link-dir lib) "Failed to find"))
+  (when-not (= os :windows)
+    (is (str/includes? (compile-and-run-jank link-dir lib) "Failed to find"))))
 
 (defn compile-libs []
   (fs/delete-tree "./target")
@@ -61,10 +81,10 @@
   (fs/copy (format "%s/%s" both-dir static-lib) (format "%s/%s" static-dir static-lib))
   (fs/create-dirs dynamic-dir)
   (fs/copy (format "%s/%s" both-dir dynamic-lib) (format "%s/%s" dynamic-dir dynamic-lib))
-  
+
   (when (= os :windows)
     ; linking to import libraries are not tested yet
-    ; the purpose of this creation is to show that the presence of import libraries does not fail other linkage 
+    ; the purpose of this creation is to show that the presence of import libraries does not fail other linkage
     (proc/sh (format "clang++ -fPIC -shared src/dynamic.cpp -o %s/%s -Wl,--out-implib,%s/%s" both-dir dynamic-lib both-dir mingw-import-lib))
     (fs/copy (format "%s/%s" both-dir mingw-import-lib) (format "%s/%s" static-dir mingw-import-lib))))
 

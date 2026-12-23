@@ -103,7 +103,8 @@ namespace jank::nrepl::server
 
   native_server::native_server()
     : impl_{ std::make_shared<native_server::impl>(
-        tcp::endpoint(ip::address_v4::loopback(), jank::util::cli::opts.repl_port)) }
+        tcp::endpoint(ip::make_address(jank::util::cli::opts.repl_address),
+                      jank::util::cli::opts.repl_port)) }
   {
   }
 
@@ -113,6 +114,11 @@ namespace jank::nrepl::server
     auto const &endpoint{ impl_->acceptor_.local_endpoint() };
     util::format_to(sb, "nrepl://{}:{}", endpoint.address().to_string(), endpoint.port());
     return sb.release();
+  }
+
+  jtl::immutable_string native_server::get_address() const
+  {
+    return impl_->acceptor_.local_endpoint().address().to_string();
   }
 
   u16 native_server::get_port() const

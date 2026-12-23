@@ -64,6 +64,7 @@
 #include <jank/analyze/expr/cpp_unbox.hpp>
 #include <jank/analyze/expr/cpp_new.hpp>
 #include <jank/analyze/expr/cpp_delete.hpp>
+#include <jank/analyze/expr/cpp_function.hpp>
 #include <jank/analyze/rtti.hpp>
 #include <jank/analyze/cpp_util.hpp>
 #include <jank/analyze/cppinterop.hpp>
@@ -941,8 +942,8 @@ namespace jank::analyze
           current_frame,
           needs_box,
           o,
-          /* TODO: This works, but it has no source info. */
-          make_box<obj::symbol>("()"),
+          expect_object<obj::symbol>(
+            runtime::with_meta(make_box<obj::symbol>("()"), o->get_meta())),
           source_type,
           scope,
           expr::cpp_value::value_kind::operator_call) };
@@ -981,20 +982,28 @@ namespace jank::analyze
         latest_expansion(macro_expansions));
     }
 
+    /* TODO: Show candidate info for these errors. */
     for(usize i{}; i < param_count; ++i)
     {
-      /* TODO: Also check jank conversions. */
       auto const param_type{ cppinterop::get_function_arg_type_from_type(source_type, i) };
       if(!cpp_util::is_implicitly_convertible(arg_types[i], param_type))
       {
-        return error::analyze_invalid_cpp_call(
-          util::format(
-            "Unable to call function since argument {} is not convertible from `{}` to `{}`.",
-            i,
-            cpp_util::get_qualified_type_name(arg_types[i]),
-            cpp_util::get_qualified_type_name(param_type)),
-          object_source(o),
-          latest_expansion(macro_expansions));
+        auto const new_last_expression{
+          apply_implicit_conversion(arg_exprs[i], arg_types[i], param_type, macro_expansions)
+        };
+        if(new_last_expression.is_err())
+        {
+          return error::analyze_invalid_cpp_call(
+                   util::format("Unable to call function since argument {} is not convertible from "
+                                "`{}` to `{}`.",
+                                i,
+                                cpp_util::get_qualified_type_name(arg_types[i]),
+                                cpp_util::get_qualified_type_name(param_type)),
+                   object_source(arg_exprs[i]->form),
+                   latest_expansion(macro_expansions))
+            ->add_usage(read::parse::reparse_nth(o, i + 1));
+        }
+        arg_exprs[i] = new_last_expression.expect_ok();
       }
     }
 
@@ -1006,25 +1015,6 @@ namespace jank::analyze
       cppinterop::get_function_return_type_from_type(source_type),
       source,
       jtl::move(arg_exprs));
-  }
-
-  /* This function steps through local_reference expressions to find the underlying
-   * reference. This is particularly handy when we have a local reference to a literal
-   * and we want to work on the literal. However, loop variables halt the process, since
-   * they're actually mutable. We can't look past them to the original literal, since
-   * the value is expected to change. */
-  static expression_ref resolved_expression(expression_ref const expr)
-  {
-    if(expr->kind == expression_kind::local_reference)
-    {
-      auto const local{ llvm::cast<expr::local_reference>(expr.data) };
-      if(!local->binding->is_loop_variable && local->binding->value_expr.is_some())
-      {
-        return resolved_expression(local->binding->value_expr.unwrap());
-      }
-    }
-
-    return expr;
   }
 
   static jtl::result<jtl::option<jtl::ptr<void>>, error_ref>
@@ -1106,12 +1096,11 @@ namespace jank::analyze
         return expr;
       case cpp_util::implicit_conversion_action::into_object:
         {
-          /* If we use a C++ literal in a place where it needs to be boxed, just switch to
-           * a boxed literal instead. This allows for lifting, deduping, etc. */
-          auto const resolved_expr{ resolved_expression(expr) };
-          if(resolved_expr->kind == expression_kind::cpp_literal)
+          /* This is important, since it effectively allows us to dedupe all of our C++ literals
+           * which are used in boxed positions. Without this, compile times go BOOM. */
+          if(expr->kind == expression_kind::cpp_literal)
           {
-            auto const cpp_lit{ llvm::cast<expr::cpp_literal>(resolved_expr.data) };
+            auto const cpp_lit{ llvm::cast<expr::cpp_literal>(expr.data) };
             return apply_implicit_conversion(jtl::make_ref<expr::primitive_literal>(expr->position,
                                                                                     expr->frame,
                                                                                     expr->needs_box,
@@ -1275,6 +1264,7 @@ namespace jank::analyze
       {       make_box<symbol>("cpp/unbox"),       &processor::analyze_cpp_unbox },
       {         make_box<symbol>("cpp/new"),         &processor::analyze_cpp_new },
       {      make_box<symbol>("cpp/delete"),      &processor::analyze_cpp_delete },
+      {          make_box<symbol>("cpp/fn"),          &processor::analyze_cpp_fn },
     };
     return ret;
   }
@@ -1688,11 +1678,24 @@ namespace jank::analyze
                                          binding_type))
         {
           return error::analyze_invalid_cpp_capture(
-            util::format("The `{}` local cannot be captured, since its type `{}` is not copyable.",
+            util::format("The local `{}` cannot be captured, since its type `{}` is not copyable.",
                          sym->to_string(),
                          cpp_util::get_qualified_type_name(binding_type)),
-            meta_source(sym->get_meta()),
+            object_source(sym),
             latest_expansion(macro_expansions));
+        }
+
+        for(auto const fn : unwrapped_local.crossed_fns)
+        {
+          if(fn->fn_ctx->is_cpp_fn())
+          {
+            return error::analyze_invalid_cpp_capture(
+              util::format("The local `{}` cannot be captured across a `cpp/fn`, since that's not "
+                           "yet implemented.",
+                           sym->to_string()),
+              object_source(sym),
+              latest_expansion(macro_expansions));
+          }
         }
       }
 
@@ -1743,6 +1746,14 @@ namespace jank::analyze
       auto &unwrapped_named_recursion(found_named_recursion.unwrap());
       local_frame::register_captures(current_frame, unwrapped_named_recursion);
 
+      if(unwrapped_named_recursion.fn_frame->fn_ctx->is_cpp_fn())
+      {
+        return error::analyze_invalid_cpp_call("Named recursion with `cpp/fn` is not "
+                                               "yet implemented.",
+                                               object_source(sym),
+                                               latest_expansion(macro_expansions));
+      }
+
       unwrapped_named_recursion.fn_frame->fn_ctx->is_named_recursive = true;
 
       return jtl::make_ref<expr::recursion_reference>(
@@ -1792,6 +1803,7 @@ namespace jank::analyze
   jtl::result<expr::function_arity, error_ref>
   processor::analyze_fn_arity(runtime::obj::persistent_list_ref const list,
                               jtl::immutable_string const &name,
+                              jtl::immutable_string const &unique_name,
                               local_frame_ptr const current_frame)
   {
     auto const first_form(list->data.first());
@@ -1921,6 +1933,7 @@ namespace jank::analyze
 
     auto fn_ctx(jtl::make_ref<expr::function_context>());
     fn_ctx->name = name;
+    fn_ctx->unique_name = unique_name;
     fn_ctx->is_variadic = is_variadic;
     fn_ctx->param_count = param_symbols.size();
     frame->fn_ctx = fn_ctx;
@@ -1938,14 +1951,6 @@ namespace jank::analyze
         return form.expect_err();
       }
       body_do->values.emplace_back(form.expect_ok());
-    }
-
-    /* If it turns out this function uses recur, we need to ensure that its tail expression
-     * is boxed. This is because unboxed values may use IIFE for initialization, which will
-     * not work with the generated while/continue we use for recursion. */
-    if(fn_ctx->is_recur_recursive)
-    {
-      step::force_boxed(body_do);
     }
 
     /* Ensure return type is an object. We'll handle automatic erasure from typed objects during
@@ -1977,7 +1982,8 @@ namespace jank::analyze
       body_do->values.back() = new_last_expression.expect_ok();
     }
 
-    return ok(expr::function_arity{ std::move(param_symbols),
+    return ok(expr::function_arity{ cpp_util::untyped_object_ref_type(),
+                                    std::move(param_symbols),
                                     body_do,
                                     std::move(frame),
                                     std::move(fn_ctx) });
@@ -2035,6 +2041,7 @@ namespace jank::analyze
     {
       auto const result(analyze_fn_arity(make_box<runtime::obj::persistent_list>(list->data.rest()),
                                          name,
+                                         unique_name,
                                          current_frame));
       if(result.is_err())
       {
@@ -2052,7 +2059,7 @@ namespace jank::analyze
         {
           auto const arity_list(runtime::obj::persistent_list::create(arity_list_obj));
 
-          auto result(analyze_fn_arity(arity_list, name, current_frame));
+          auto result(analyze_fn_arity(arity_list, name, unique_name, current_frame));
           if(result.is_err())
           {
             return result.expect_err()->add_fallback_usage(
@@ -2116,8 +2123,6 @@ namespace jank::analyze
                                            current_frame,
                                            true,
                                            full_list,
-                                           name,
-                                           unique_name,
                                            native_vector<expr::function_arity>{},
                                            meta));
 
@@ -2125,9 +2130,6 @@ namespace jank::analyze
     for(auto base(arities.begin()); base != arities.end(); ++base)
     {
       base->fn_ctx->fn = ret;
-      /* TODO: remove these, since we have a ptr to the fn now. */
-      base->fn_ctx->name = name;
-      base->fn_ctx->unique_name = unique_name;
       if(base + 1 == arities.end())
       {
         break;
@@ -4817,6 +4819,246 @@ namespace jank::analyze
   }
 
   processor::expression_result
+  processor::analyze_cpp_fn(obj::persistent_list_ref full_list,
+                            local_frame_ptr const current_frame,
+                            expression_position const position,
+                            jtl::option<expr::function_context_ref> const &fn_ctx,
+                            bool const needs_box)
+  {
+    auto const length(full_list->count());
+    if(length < 3)
+    {
+      return error::analyze_invalid_cpp_delete(
+               "Correct `cpp/fn` forms need a return type and a parameter vector.",
+               object_source(full_list->first()),
+               latest_expansion(macro_expansions))
+        ->add_usage(read::parse::reparse_nth(full_list, 0));
+    }
+    auto list(full_list);
+
+    bool is_auto_return_type{};
+    auto const return_type_obj(list->data.rest().first().unwrap());
+    if(auto const return_type_sym{ dyn_cast<obj::symbol>(return_type_obj) };
+       return_type_sym.is_some() && return_type_sym.to_string() == "auto")
+    {
+      is_auto_return_type = true;
+    }
+
+    cppinterop::clang_type return_type{};
+    if(!is_auto_return_type)
+    {
+      auto const return_type_expr_res(analyze_type(return_type_obj, current_frame, fn_ctx));
+      if(return_type_expr_res.is_err())
+      {
+        return return_type_expr_res.expect_err()->add_usage(read::parse::reparse_nth(list, 1));
+      }
+      return_type = return_type_expr_res.expect_ok();
+    }
+    auto const is_void_return_type{ !is_auto_return_type && cppinterop::is_void(return_type) };
+
+    jtl::immutable_string name, unique_name;
+    auto first_elem(list->data.rest().rest().first().unwrap());
+    if(first_elem.get_type() == runtime::object_type::symbol)
+    {
+      auto const s(runtime::expect_object<runtime::obj::symbol>(first_elem));
+      if(s->name.starts_with('.'))
+      {
+        return error::analyze_invalid_cpp_position(s->to_string(),
+                                                   object_source(first_elem),
+                                                   latest_expansion(macro_expansions));
+      }
+      name = s->name;
+      unique_name = __rt_ctx->unique_namespaced_string(name);
+      if(length < 4)
+      {
+        return error::analyze_invalid_fn("This function is missing its parameter vector.",
+                                         object_source(full_list->data.first().unwrap()),
+                                         latest_expansion(macro_expansions));
+      }
+      first_elem = list->data.rest().rest().rest().first().unwrap();
+      list = make_box(list->data.rest().rest());
+    }
+    else
+    {
+      name = __rt_ctx->unique_namespaced_string("fn");
+      unique_name = name;
+    }
+
+    if(first_elem.get_type() != runtime::object_type::persistent_vector)
+    {
+      return error::analyze_invalid_fn_parameters(
+               "The parameter vector for this function must be a vector.",
+               object_source(first_elem),
+               latest_expansion(macro_expansions))
+        ->add_usage(read::parse::reparse_nth(list, 0));
+    }
+
+    auto const params(runtime::expect_object<runtime::obj::persistent_vector>(first_elem));
+
+    if(params->count() % 2 != 0)
+    {
+      return error::analyze_invalid_fn_parameters(
+               "The parameter vector for this function has an odd number of elements. Each "
+               "paramter must be preceded by its type, leading to an even number of elements.",
+               object_source(first_elem),
+               latest_expansion(macro_expansions))
+        ->add_usage(read::parse::reparse_nth(list, 0));
+    }
+
+    /* Using recur from this function is fine, even if we're in a try, since the jump target
+     * is this function. */
+    context::binding_scope const _{ runtime::obj::persistent_hash_map::create_unique(
+      std::make_pair(__rt_ctx->no_recur_var, runtime::jank_false)) };
+
+    auto frame{ jtl::make_ref<local_frame>(local_frame::frame_type::fn, current_frame) };
+
+    native_vector<expr::parameter> param_symbols;
+    param_symbols.reserve(params->data.size());
+    native_set<runtime::obj::symbol> unique_param_symbols;
+    std::vector<cppinterop::clang_type> param_types;
+    param_types.reserve(params->data.size());
+
+    for(auto it(params->data.begin()); it != params->data.end(); ++it)
+    {
+      auto const &type_sym(*it);
+      auto const type_res{ analyze_type(type_sym, current_frame, fn_ctx) };
+      if(type_res.is_err())
+      {
+        return type_res.expect_err();
+      }
+      auto const param_type{ type_res.expect_ok() };
+      param_types.emplace_back(param_type);
+      ++it;
+
+      auto const &p(*it);
+      if(p.get_type() != runtime::object_type::symbol)
+      {
+        auto const param_idx{ std::distance(params->data.begin(), it) };
+        return error::analyze_invalid_fn_parameters("Each function parameter must be a symbol.",
+                                                    object_source(p),
+                                                    latest_expansion(macro_expansions))
+          ->add_usage(read::parse::reparse_nth(params, param_idx));
+      }
+
+      auto const sym(runtime::expect_object<runtime::obj::symbol>(p));
+      if(!sym->ns.empty())
+      {
+        return error::analyze_invalid_fn_parameters(
+          "Each function parameter must be an unqualified symbol.",
+          object_source(p),
+          latest_expansion(macro_expansions));
+      }
+      else if(sym->name.starts_with('.'))
+      {
+        return error::analyze_invalid_cpp_position(sym->to_string(),
+                                                   object_source(p),
+                                                   latest_expansion(macro_expansions));
+      }
+
+      auto const unique_res(unique_param_symbols.emplace(*sym));
+      if(!unique_res.second)
+      {
+        /* TODO: Output a warning here. */
+        for(auto &param : param_symbols)
+        {
+          if(param.name->equal(*sym))
+          {
+            /* C++ doesn't allow multiple params with the same name, so we generate a unique
+             * name for shared params. */
+            param.name = make_box<runtime::obj::symbol>(__rt_ctx->unique_string("shadowed"));
+            break;
+          }
+        }
+      }
+
+      frame->locals[sym].emplace_back(sym, sym->name, none, current_frame);
+      frame->locals[sym].back().type = param_type;
+      param_symbols.emplace_back(sym, param_type);
+    }
+
+    auto const ret{ jtl::make_ref<expr::cpp_function>(position, current_frame, needs_box, list) };
+
+    auto cpp_fn_ctx(jtl::make_ref<expr::function_context>());
+    cpp_fn_ctx->name = name;
+    cpp_fn_ctx->unique_name = unique_name;
+    cpp_fn_ctx->cpp_fn = ret;
+    cpp_fn_ctx->param_count = param_symbols.size();
+    frame->fn_ctx = cpp_fn_ctx;
+    auto const body_do{ jtl::make_ref<expr::do_>(expression_position::tail, frame, true, list) };
+    usize const form_count{ list->count() - 3 };
+    usize i{};
+    for(auto const &item : list->data.rest().rest().rest())
+    {
+      auto const last_item{ (++i == form_count) && !is_void_return_type };
+      auto const position(last_item ? expression_position::tail : expression_position::statement);
+      auto const needs_box{ position != expression_position::statement };
+      auto const form(analyze(item, frame, position, cpp_fn_ctx, needs_box));
+      if(form.is_err())
+      {
+        return form.expect_err();
+      }
+      body_do->values.emplace_back(form.expect_ok());
+    }
+
+    /* Ensure the return expression is compatible with the specified return type. */
+    if(!body_do->values.empty() && !is_void_return_type)
+    {
+      auto const last_expression{ body_do->values.back() };
+      auto const last_expression_type{ cpp_util::expression_type(last_expression) };
+
+      if(is_auto_return_type)
+      {
+        return_type = cppinterop::get_type_without_cv(
+          cppinterop::get_non_reference_type(last_expression_type));
+      }
+
+      if(!cpp_util::is_constructible(return_type, last_expression_type))
+      {
+        auto const new_last_expression{ apply_implicit_conversion(last_expression,
+                                                                  last_expression_type,
+                                                                  return_type,
+                                                                  macro_expansions) };
+        if(new_last_expression.is_err())
+        {
+          return error::analyze_invalid_cpp_conversion(
+                   util::format(
+                     "This function is returning a `{}` which is not compatible with the "
+                     "specified return type of `{}`.",
+                     cpp_util::get_qualified_type_name(last_expression_type),
+                     cpp_util::get_qualified_type_name(return_type)),
+                   object_source(last_expression->form),
+                   latest_expansion(macro_expansions))
+            ->add_usage(read::parse::reparse_nth(list, list->count() - 1));
+        }
+        body_do->values.back() = new_last_expression.expect_ok();
+      }
+    }
+    else if(body_do->values.empty() && is_auto_return_type)
+    {
+      return_type = cppinterop::get_void_type();
+    }
+    else if(!is_void_return_type)
+    {
+      return error::analyze_invalid_cpp_conversion(
+        util::format("This function is expected to return a `{}`, but the function body is empty.",
+                     cpp_util::get_qualified_type_name(return_type)),
+        object_source(list),
+        latest_expansion(macro_expansions));
+    }
+
+    auto const fn_type{ cppinterop::get_pointer_type(
+      cppinterop::get_function_type(return_type, param_types)) };
+
+    ret->arities.emplace_back(return_type,
+                              std::move(param_symbols),
+                              body_do,
+                              std::move(frame),
+                              std::move(cpp_fn_ctx));
+    ret->type = fn_type;
+    return ret;
+  }
+
+  processor::expression_result
   processor::analyze_cpp_member_access(obj::persistent_list_ref const l,
                                        expr::cpp_value_ref const val,
                                        local_frame_ptr const current_frame,
@@ -4871,10 +5113,10 @@ namespace jank::analyze
     if(member_scope && cppinterop::is_private_variable(member_scope))
     {
       return error::analyze_invalid_cpp_member_access(
-               util::format(
-                 "The `{}` member within `{}` is private. It can only be accessed if it's public.",
-                 name,
-                 cpp_util::get_qualified_name(parent_scope)),
+               util::format("The `{}` member within `{}` is private. It can only be accessed if "
+                            "it's public.",
+                            name,
+                            cpp_util::get_qualified_name(parent_scope)),
                object_source(member),
                latest_expansion(macro_expansions))
         ->add_usage(read::parse::reparse_nth(l, 0));

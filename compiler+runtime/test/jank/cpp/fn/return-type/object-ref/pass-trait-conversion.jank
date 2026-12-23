@@ -1,0 +1,4 @@
+(let* [f (cpp/fn jank.runtime.object_ref []
+           42)]
+  (when (= 42 (f))
+    :success))

@@ -436,6 +436,19 @@ namespace jank::ir::inst
     return true;
   }
 
+  ret_void::ret_void(identifier const &name, read::source const &location)
+    : instruction{ instruction_kind::ret_void,
+                   name,
+                   analyze::cppinterop::get_void_type(),
+                   location }
+  {
+  }
+
+  bool ret_void::is_terminator() const
+  {
+    return true;
+  }
+
   cpp_scope_open::cpp_scope_open(identifier const &name, read::source const &location)
     : instruction{ instruction_kind::cpp_scope_open,
                    name,
@@ -606,6 +619,16 @@ namespace jank::ir::inst
                          analyze::expr::cpp_delete_ref const expr)
     : instruction{ instruction_kind::cpp_delete, name, expression_type(expr), location }
     , value{ value }
+    , expr{ expr }
+  {
+  }
+
+  cpp_function::cpp_function(identifier const &name,
+                             read::source const &location,
+                             identifier const &arity,
+                             analyze::expr::cpp_function_ref const expr)
+    : instruction{ instruction_kind::cpp_function, name, expr->get_type(), location }
+    , arity{ arity }
     , expr{ expr }
   {
   }

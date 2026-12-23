@@ -1,0 +1,12 @@
+(cpp/raw "namespace jank::cpp::fn::return_type::auto_::pass_reference
+          {
+            struct foo
+            {
+              int a{};
+            };
+          }")
+(let* [foo (cpp/jank.cpp.fn.return_type.auto_.pass_reference.foo 42)
+       f (cpp/fn auto [(:& int) i]
+           i)]
+  (when (= 42 (f (.-a foo)))
+    :success))

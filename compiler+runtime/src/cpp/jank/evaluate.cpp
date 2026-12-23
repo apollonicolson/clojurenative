@@ -173,14 +173,15 @@ namespace jank::evaluate
     auto ret{ jtl::make_ref<expr::function>() };
     auto expr{ make_ref<E>(orig_expr) };
     ret->kind = analyze::expression_kind::function;
-    ret->name = name;
-    ret->unique_name = __rt_ctx->unique_namespaced_string(ret->name);
     ret->meta = obj::persistent_hash_map::empty();
 
     auto const frame{ jtl::make_ref<local_frame>(local_frame::frame_type::fn,
                                                  expr->frame->parent) };
     auto const fn_ctx{ jtl::make_ref<expr::function_context>() };
+    fn_ctx->name = name;
+    fn_ctx->unique_name = __rt_ctx->unique_namespaced_string();
     expr::function_arity arity{
+      cpp_util::untyped_object_ref_type(),
       {},
       jtl::make_ref<expr::do_>(expression_position::tail, frame, true, jank_nil),
       frame,
@@ -188,8 +189,6 @@ namespace jank::evaluate
     };
     expr->frame->parent = arity.frame;
     ret->frame = arity.frame->parent.unwrap_or(arity.frame);
-    fn_ctx->name = ret->name;
-    fn_ctx->unique_name = ret->unique_name;
     fn_ctx->fn = ret;
     arity.frame->fn_ctx = fn_ctx;
     arity.fn_ctx = fn_ctx;
@@ -521,8 +520,9 @@ namespace jank::evaluate
 
   object_ref eval(expr::function_ref const expr, jtl::immutable_string const &)
   {
-    profile::timer const timer{ util::format("eval jit function {}", expr->name) };
-    auto const module{ munge(expr->unique_name) };
+    profile::timer const timer{ util::format("eval jit function {}",
+                                             expr->arities.at(0).fn_ctx->name) };
+    auto const module{ munge(expr->arities.at(0).fn_ctx->unique_name) };
     auto const mod{ ir::create(expr, module, codegen::compilation_target::eval) };
 
     if(util::cli::opts.eagerness == util::cli::compilation_eagerness::lazy)

@@ -1,0 +1,4 @@
+(let* [f (cpp/fn int [int i]
+           (cpp/+ i 1))]
+  (when (= 7 (f (identity 6)))
+    :success))
